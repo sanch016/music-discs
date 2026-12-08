@@ -1,9 +1,91 @@
 {
-  "parent": "builtin/entity",
   "gui_light": "front",
   "textures": {
-    "particle": "musicdiscs:item/record_vanilla"
+    "particle": "musicdiscs:item/record_vanilla",
+    "record": "musicdiscs:item/record_vanilla",
+    "label0": "musicdiscs:item/label_0",
+    "label1": "musicdiscs:item/label_1",
+    "label2": "musicdiscs:item/label_2",
+    "label3": "musicdiscs:item/label_3",
+    "label4": "musicdiscs:item/label_4",
+    "label5": "musicdiscs:item/label_5",
+    "label6": "musicdiscs:item/label_6",
+    "label7": "musicdiscs:item/label_7"
   },
+  "elements": [
+    {
+      "from": [0, 0, 7.50],
+      "to": [16, 16, 7.51],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#record", "tintindex": 0 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#record", "tintindex": 0 }
+      }
+    },
+    {
+      "from": [0, 0, 7.52],
+      "to": [16, 16, 7.53],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#label0", "tintindex": 1 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#label0", "tintindex": 1 }
+      }
+    },
+    {
+      "from": [0, 0, 7.54],
+      "to": [16, 16, 7.55],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#label1", "tintindex": 2 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#label1", "tintindex": 2 }
+      }
+    },
+    {
+      "from": [0, 0, 7.56],
+      "to": [16, 16, 7.57],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#label2", "tintindex": 3 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#label2", "tintindex": 3 }
+      }
+    },
+    {
+      "from": [0, 0, 7.58],
+      "to": [16, 16, 7.59],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#label3", "tintindex": 4 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#label3", "tintindex": 4 }
+      }
+    },
+    {
+      "from": [0, 0, 7.60],
+      "to": [16, 16, 7.61],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#label4", "tintindex": 5 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#label4", "tintindex": 5 }
+      }
+    },
+    {
+      "from": [0, 0, 7.62],
+      "to": [16, 16, 7.63],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#label5", "tintindex": 6 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#label5", "tintindex": 6 }
+      }
+    },
+    {
+      "from": [0, 0, 7.64],
+      "to": [16, 16, 7.65],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#label6", "tintindex": 7 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#label6", "tintindex": 7 }
+      }
+    },
+    {
+      "from": [0, 0, 7.66],
+      "to": [16, 16, 7.67],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#label7", "tintindex": 8 },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#label7", "tintindex": 8 }
+      }
+    }
+  ],
   "display": {
     "ground": {
       "rotation": [0, 0, 0],
