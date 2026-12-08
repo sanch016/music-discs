@@ -1,7 +1,9 @@
 .gradle/
 build/
 run/
+runs/
 .tools/
+run-neoforge-*.log
 out/
 *.iml
 .idea/

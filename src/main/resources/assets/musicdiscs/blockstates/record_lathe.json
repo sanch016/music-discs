@@ -1,5 +1,5 @@
 {
   "variants": {
-    "normal": { "model": "musicdiscs:record_lathe" }
+    "": { "model": "musicdiscs:block/record_lathe" }
   }
 }

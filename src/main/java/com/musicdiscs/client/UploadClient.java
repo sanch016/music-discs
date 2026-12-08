@@ -1,10 +1,10 @@
 package com.musicdiscs.client;
 
-import com.musicdiscs.MusicDiscs;
-import com.musicdiscs.network.PacketUploadAbort;
-import com.musicdiscs.network.PacketUploadChunk;
-import com.musicdiscs.network.PacketUploadStart;
-import net.minecraft.util.math.BlockPos;
+import com.musicdiscs.network.UploadAbortPayload;
+import com.musicdiscs.network.UploadChunkPayload;
+import com.musicdiscs.network.UploadStartPayload;
+import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.io.File;
 import java.io.RandomAccessFile;
@@ -18,6 +18,7 @@ public final class UploadClient {
 
     private static final long WINDOW = 256L * 1024L;
     private static final long ACK_TIMEOUT_MS = 30_000L;
+    private static final int MAX_CHUNK = 30 * 1024;
 
     private static BlockPos pos;
     private static String hash = "";
@@ -39,7 +40,7 @@ public final class UploadClient {
                              int[] palette) {
         abort();
         try {
-            pos = blockPos.toImmutable();
+            pos = blockPos.immutable();
             hash = fileHash;
             format = fileFormat;
             size = fileSize;
@@ -50,7 +51,7 @@ public final class UploadClient {
             raf = new RandomAccessFile(file, "r");
             state = "sending";
             canSend = false;
-            MusicDiscs.NETWORK.sendToServer(new PacketUploadStart(pos, hash, format, title, artist,
+            PacketDistributor.sendToServer(new UploadStartPayload(pos, hash, format, title, artist,
                     size, durationMs, color, palette));
         } catch (Exception e) {
             close();
@@ -72,11 +73,11 @@ public final class UploadClient {
         }
         try {
             while (sent < size && sent - acked <= WINDOW) {
-                int want = (int) Math.min((long) PacketUploadChunk.MAX_CHUNK, size - sent);
+                int want = (int) Math.min((long) MAX_CHUNK, size - sent);
                 byte[] data = new byte[want];
                 raf.seek(sent);
                 raf.readFully(data);
-                MusicDiscs.NETWORK.sendToServer(new PacketUploadChunk(hash, (int) sent, data));
+                PacketDistributor.sendToServer(new UploadChunkPayload(hash, (int) sent, data));
                 sent += want;
             }
         } catch (Exception e) {
@@ -115,7 +116,7 @@ public final class UploadClient {
 
     public static void abort() {
         if ("sending".equals(state) && !hash.isEmpty()) {
-            MusicDiscs.NETWORK.sendToServer(new PacketUploadAbort(hash));
+            PacketDistributor.sendToServer(new UploadAbortPayload(hash));
         }
         close();
         if (!"done".equals(state) && !"error".equals(state)) {
@@ -160,3 +161,4 @@ public final class UploadClient {
         }
     }
 }
+

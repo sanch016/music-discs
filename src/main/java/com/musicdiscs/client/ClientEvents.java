@@ -1,36 +1,37 @@
 package com.musicdiscs.client;
 
+import com.musicdiscs.MusicDiscs;
 import com.musicdiscs.client.audio.AudioEngine;
-import net.minecraftforge.event.world.WorldEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
-import net.minecraftforge.fml.common.network.FMLNetworkEvent;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
-@SideOnly(Side.CLIENT)
-public class ClientEvents {
+@EventBusSubscriber(modid = MusicDiscs.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+public final class ClientEvents {
+
+    private ClientEvents() {
+    }
 
     @SubscribeEvent
-    public void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onClientTick(ClientTickEvent.Post event) {
         UploadClient.tick();
         DownloadManager.tick();
         AudioEngine.tick();
     }
 
     @SubscribeEvent
-    public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         AudioEngine.stopAll();
         DownloadManager.reset();
         UploadClient.reset();
     }
 
     @SubscribeEvent
-    public void onWorldUnload(WorldEvent.Unload event) {
-        if (event.getWorld() != null && event.getWorld().isRemote) {
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
             AudioEngine.stopAll();
             DownloadManager.reset();
         }

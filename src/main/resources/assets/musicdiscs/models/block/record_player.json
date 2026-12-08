@@ -1,8 +1,8 @@
 {
-  "parent": "block/cube_bottom_top",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "top": "musicdiscs:blocks/record_player_top",
-    "side": "musicdiscs:blocks/record_player_side",
-    "bottom": "musicdiscs:blocks/record_player_side"
+    "top": "musicdiscs:block/record_player_top",
+    "side": "musicdiscs:block/record_player_side",
+    "bottom": "musicdiscs:block/record_player_side"
   }
 }

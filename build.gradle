@@ -1,184 +1,93 @@
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
-
-buildscript {
-    repositories {
-        maven { url = 'https://maven.minecraftforge.net/' }
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:3.+'
-    }
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.neoforged.gradle.userdev' version '7.0.170'
 }
 
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'java'
-
-sourceSets {
-    main {
-        // Forge 1.12.2 loads a directory mod's resources from its classes
-        // directory, so keep assets next to the classes during development.
-        output.resourcesDir = output.classesDir
-    }
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
 }
 
-version = '1.0.0'
-group = 'com.musicdiscs'
-archivesBaseName = 'musicdiscs-1.12.2'
+version = mod_version
+group = mod_group_id
 
-sourceCompatibility = 1.8
-targetCompatibility = 1.8
-
-minecraft {
-    mappings channel: 'snapshot', version: '20171003-1.12'
-    runs {
-        client {
-            workingDirectory project.file('run')
-        }
-        server {
-            workingDirectory project.file('run')
-        }
-    }
+base {
+    archivesName = "${mod_id}-1.21.1"
 }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     mavenCentral()
+    mavenLocal()
 }
 
 configurations {
-    embed
+    shade
 }
 
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
+    implementation "net.neoforged:neoforge:${neo_version}"
 
     // MP3 decoding (LGPL 2.1). Embedded into the mod jar so players do not
     // have to install anything extra.
-    compile 'com.googlecode.soundlibs:jlayer:1.0.1.4'
-    embed 'com.googlecode.soundlibs:jlayer:1.0.1.4'
+    implementation 'com.googlecode.soundlibs:jlayer:1.0.1.4'
+    shade 'com.googlecode.soundlibs:jlayer:1.0.1.4'
 }
 
-jar {
-    from { configurations.embed.collect { it.isDirectory() ? it : zipTree(it) } }
+runs {
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'debug'
+        modSource project.sourceSets.main
+    }
+
+    client {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+    }
+
+    server {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        argument '--nogui'
+    }
+}
+
+tasks.named('jar', Jar) {
+    from { configurations.shade.collect { it.isDirectory() ? it : zipTree(it) } }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/MANIFEST.MF'
 }
 
-// ---------------------------------------------------------------------------
-// ForgeGradle 3 for 1.12.2 generates a Forge jar whose Side enum contains an
-// extra BUKKIT value. FML then crashes in NetworkRegistry.newChannel because
-// its channel map only has CLIENT and SERVER. This is ForgeGradle issue #748.
-// We replace the class with the correct one from the universal Forge jar.
-// ---------------------------------------------------------------------------
-def forgeVersion = '1.12.2-14.23.5.2860'
-def mappingsVersion = '20171003-1.12'
-def forgeCache = new File(gradle.gradleUserHomeDir, 'caches/forge_gradle')
-def forgeUniversal = new File(forgeCache,
-        "maven_downloader/net/minecraftforge/forge/${forgeVersion}/forge-${forgeVersion}-universal.jar")
-def forgeMapped = new File(forgeCache,
-        "minecraft_user_repo/net/minecraftforge/forge/${forgeVersion}_mapped_snapshot_${mappingsVersion}/forge-${forgeVersion}_mapped_snapshot_${mappingsVersion}.jar")
-def forgeInjected = new File(forgeCache,
-        "minecraft_user_repo/net/minecraftforge/forge/${forgeVersion}/forge-${forgeVersion}-injected.jar")
-def sideClass = 'net/minecraftforge/fml/relauncher/Side.class'
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
 
-def readZipEntry = { File zip, String name ->
-    if (!zip.isFile()) {
-        return null
-    }
-    def zf = new ZipFile(zip)
-    try {
-        def entry = zf.getEntry(name)
-        if (entry == null) {
-            return null
-        }
-        def input = zf.getInputStream(entry)
-        def out = new ByteArrayOutputStream()
-        byte[] buffer = new byte[8192]
-        int read
-        while ((read = input.read(buffer)) > 0) {
-            out.write(buffer, 0, read)
-        }
-        return out.toByteArray()
-    } finally {
-        zf.close()
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
     }
 }
 
-def replaceZipEntry = { File zip, String name, byte[] data ->
-    def tmp = new File(zip.parentFile, zip.name + '.patchtmp')
-    def zin = new ZipFile(zip)
-    def zout = new ZipOutputStream(new FileOutputStream(tmp))
-    try {
-        def entries = zin.entries()
-        while (entries.hasMoreElements()) {
-            def entry = entries.nextElement()
-            zout.putNextEntry(new ZipEntry(entry.name))
-            if (entry.name == name) {
-                zout.write(data)
-            } else {
-                def input = zin.getInputStream(entry)
-                byte[] buffer = new byte[8192]
-                int read
-                while ((read = input.read(buffer)) > 0) {
-                    zout.write(buffer, 0, read)
-                }
-            }
-            zout.closeEntry()
-        }
-    } finally {
-        zout.close()
-        zin.close()
-    }
-    Files.move(tmp.toPath(), zip.toPath(), StandardCopyOption.REPLACE_EXISTING)
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
 
-def patchForgeSide = {
-    if (!forgeUniversal.isFile()) {
-        return
-    }
-    def correct = readZipEntry(forgeUniversal, sideClass)
-    if (correct == null) {
-        return
-    }
-    [forgeMapped, forgeInjected].each { File target ->
-        if (!target.isFile()) {
-            return
-        }
-        def existing = readZipEntry(target, sideClass)
-        if (existing == null) {
-            return
-        }
-        def marker = new String(existing, 'ISO-8859-1')
-        if (!marker.contains('BUKKIT')) {
-            return
-        }
-        replaceZipEntry(target, sideClass, correct)
-        println "Patched Forge Side enum (removed BUKKIT): ${target.name}"
-    }
-}
-
-task patchForgeSideEnum {
-    doLast {
-        patchForgeSide()
-    }
-}
-
-tasks.compileJava.doFirst { patchForgeSide() }
-tasks.whenTaskAdded { task ->
-    if (task.name == 'runServer' || task.name == 'runClient') {
-        task.doFirst { patchForgeSide() }
-    }
-}
-
-processResources {
-    inputs.property 'version', project.version
-    from(sourceSets.main.resources.srcDirs) {
-        include 'mcmod.info'
-        expand 'version': project.version
-    }
-    from(sourceSets.main.resources.srcDirs) {
-        exclude 'mcmod.info'
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
     }
 }

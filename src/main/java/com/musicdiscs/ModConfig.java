@@ -1,8 +1,6 @@
 package com.musicdiscs;
 
-import net.minecraftforge.common.config.Configuration;
-
-import java.io.File;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * Server side settings. Only the dedicated/integrated server reads the file,
@@ -11,49 +9,64 @@ import java.io.File;
  */
 public final class ModConfig {
 
-    public static int maxFileMb = 20;
-    public static int maxDurationMinutes = 10;
-    public static boolean onlyOps = false;
-    public static int playRadius = 64;
-    public static int maxLibraryMb = 2048;
-    public static int uploadCooldownSeconds = 5;
+    public static final ModConfigSpec SPEC;
 
-    private static Configuration configuration;
+    private static final ModConfigSpec.IntValue MAX_FILE_MB;
+    private static final ModConfigSpec.IntValue MAX_DURATION_MINUTES;
+    private static final ModConfigSpec.BooleanValue ONLY_OPS;
+    private static final ModConfigSpec.IntValue PLAY_RADIUS;
+    private static final ModConfigSpec.IntValue MAX_LIBRARY_MB;
+    private static final ModConfigSpec.IntValue UPLOAD_COOLDOWN_SECONDS;
+
+    static {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        MAX_FILE_MB = builder.comment("Maximum size of a single music file in megabytes.")
+                .defineInRange("maxFileMb", 20, 1, 200);
+        MAX_DURATION_MINUTES = builder.comment("Maximum duration of a single track in minutes.")
+                .defineInRange("maxDurationMinutes", 10, 1, 120);
+        ONLY_OPS = builder.comment("If true only players with permission level 2 may cut discs.")
+                .define("onlyOpsCanCut", false);
+        PLAY_RADIUS = builder.comment("Radius in blocks in which a record player is audible.")
+                .defineInRange("playRadius", 64, 8, 512);
+        MAX_LIBRARY_MB = builder.comment("Upper bound for the total size of the music library on disk.")
+                .defineInRange("maxLibraryMb", 2048, 1, 1024 * 1024);
+        UPLOAD_COOLDOWN_SECONDS = builder.comment("Minimum delay between two uploads by the same player.")
+                .defineInRange("uploadCooldownSeconds", 5, 0, 3600);
+        SPEC = builder.build();
+    }
 
     private ModConfig() {
     }
 
-    public static void load(File file) {
-        configuration = new Configuration(file);
-        configuration.load();
+    public static int maxFileMb() {
+        return MAX_FILE_MB.get();
+    }
 
-        maxFileMb = configuration.getInt("maxFileMb", Configuration.CATEGORY_GENERAL, maxFileMb, 1, 200,
-                "Maximum size of a single music file in megabytes.");
-        maxDurationMinutes = configuration.getInt("maxDurationMinutes", Configuration.CATEGORY_GENERAL, maxDurationMinutes, 1, 120,
-                "Maximum duration of a single track in minutes.");
-        onlyOps = configuration.getBoolean("onlyOpsCanCut", Configuration.CATEGORY_GENERAL, onlyOps,
-                "If true only players with permission level 2 (operators) may cut discs.");
-        playRadius = configuration.getInt("playRadius", Configuration.CATEGORY_GENERAL, playRadius, 8, 512,
-                "Radius in blocks in which a record player is audible.");
-        maxLibraryMb = configuration.getInt("maxLibraryMb", Configuration.CATEGORY_GENERAL, maxLibraryMb, 1, 1024 * 1024,
-                "Upper bound for the total size of the music library on disk.");
-        uploadCooldownSeconds = configuration.getInt("uploadCooldownSeconds", Configuration.CATEGORY_GENERAL, uploadCooldownSeconds, 0, 3600,
-                "Minimum delay between two uploads by the same player.");
+    public static int maxDurationMinutes() {
+        return MAX_DURATION_MINUTES.get();
+    }
 
-        if (configuration.hasChanged()) {
-            configuration.save();
-        }
+    public static boolean onlyOps() {
+        return ONLY_OPS.get();
+    }
+
+    public static int playRadius() {
+        return PLAY_RADIUS.get();
+    }
+
+    public static int uploadCooldownSeconds() {
+        return UPLOAD_COOLDOWN_SECONDS.get();
     }
 
     public static long maxFileBytes() {
-        return (long) maxFileMb * 1024L * 1024L;
+        return (long) maxFileMb() * 1024L * 1024L;
     }
 
     public static long maxDurationMs() {
-        return (long) maxDurationMinutes * 60_000L;
+        return (long) maxDurationMinutes() * 60_000L;
     }
 
     public static long maxLibraryBytes() {
-        return (long) maxLibraryMb * 1024L * 1024L;
+        return (long) MAX_LIBRARY_MB.get() * 1024L * 1024L;
     }
 }

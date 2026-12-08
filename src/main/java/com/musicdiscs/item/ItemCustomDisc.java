@@ -2,19 +2,19 @@ package com.musicdiscs.item;
 
 import com.musicdiscs.data.AudioEntry;
 import com.musicdiscs.data.DiscInfo;
-import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.world.World;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 
-import javax.annotation.Nullable;
 import java.util.List;
 
 public class ItemCustomDisc extends Item {
 
-    public ItemCustomDisc() {
-        setMaxStackSize(1);
+    public ItemCustomDisc(Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     public static ItemStack create(AudioEntry audio, String title, String artist, int color) {
@@ -22,7 +22,7 @@ public class ItemCustomDisc extends Item {
     }
 
     public static ItemStack create(AudioEntry audio, String title, String artist, int color, int[] palette) {
-        ItemStack stack = new ItemStack(ModItems.customDisc);
+        ItemStack stack = new ItemStack(ModItems.CUSTOM_DISC.get());
         DiscInfo info = new DiscInfo();
         info.id = audio.id;
         info.format = audio.format;
@@ -36,46 +36,32 @@ public class ItemCustomDisc extends Item {
         }
         info.write(stack);
         if (!info.title.isEmpty()) {
-            stack.setStackDisplayName(TextFormatting.AQUA + info.title);
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal(info.title).withStyle(ChatFormatting.AQUA));
         }
         return stack;
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         DiscInfo info = DiscInfo.read(stack);
         if (info == null) {
-            tooltip.add(TextFormatting.RED + "Invalid disc data");
+            tooltip.add(Component.literal("Invalid disc data").withStyle(ChatFormatting.RED));
             return;
         }
         if (!info.artist.isEmpty()) {
-            tooltip.add(TextFormatting.GRAY + info.artist);
+            tooltip.add(Component.literal(info.artist).withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(TextFormatting.DARK_GRAY + info.durationText() + "  \u2022  " + info.format.toUpperCase());
+        tooltip.add(Component.literal(info.durationText() + "  \u2022  " + info.format.toUpperCase())
+                .withStyle(ChatFormatting.DARK_GRAY));
         String shortId = info.id.length() > 12 ? info.id.substring(0, 12) : info.id;
-        tooltip.add(TextFormatting.DARK_GRAY + "ID " + shortId);
+        tooltip.add(Component.literal("ID " + shortId).withStyle(ChatFormatting.DARK_GRAY));
         if (info.hasPalette()) {
-            tooltip.add(TextFormatting.DARK_PURPLE + net.minecraft.util.text.translation.I18n
-                    .translateToLocal("musicdiscs.tooltip.cover_colors"));
+            tooltip.add(Component.translatable("musicdiscs.tooltip.cover_colors").withStyle(ChatFormatting.DARK_PURPLE));
         }
-    }
-
-    @Override
-    public String getItemStackDisplayName(ItemStack stack) {
-        DiscInfo info = DiscInfo.read(stack);
-        if (info != null && !info.title.isEmpty()) {
-            return TextFormatting.AQUA + info.title;
-        }
-        return super.getItemStackDisplayName(stack);
     }
 
     public static boolean hasValidData(ItemStack stack) {
         DiscInfo info = DiscInfo.read(stack);
         return info != null && !info.id.isEmpty() && !info.format.isEmpty();
-    }
-
-    @Override
-    public boolean hasEffect(ItemStack stack) {
-        return false;
     }
 }

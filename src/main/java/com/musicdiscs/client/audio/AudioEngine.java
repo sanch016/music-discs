@@ -4,8 +4,8 @@ import com.musicdiscs.client.ClientConfig;
 import com.musicdiscs.client.DiscCache;
 import com.musicdiscs.client.DownloadManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
@@ -36,8 +36,8 @@ public final class AudioEngine {
     }
 
     public static void play(BlockPos pos, String hash, String format, long durationMs, long elapsedMs) {
-        Minecraft minecraft = Minecraft.getMinecraft();
-        if (minecraft.world == null || pos == null || hash == null || hash.isEmpty()) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || pos == null || hash == null || hash.isEmpty()) {
             return;
         }
         String fmt = format == null || format.isEmpty() ? "ogg" : format;
@@ -112,7 +112,7 @@ public final class AudioEngine {
                 iterator.remove();
             }
         }
-        if (Minecraft.getMinecraft().world == null) {
+        if (Minecraft.getInstance().level == null) {
             stopAll();
         }
     }
@@ -259,21 +259,21 @@ public final class AudioEngine {
          *         track should stop.
          */
         private Spatial spatialTarget() {
-            Minecraft minecraft = Minecraft.getMinecraft();
-            if (minecraft.world == null || minecraft.player == null) {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft.level == null || minecraft.player == null) {
                 return null;
             }
             double range = Math.max(8, ClientConfig.playRadius);
-            double dx = pos.getX() + 0.5D - minecraft.player.posX;
-            double dy = pos.getY() + 0.5D - (minecraft.player.posY + minecraft.player.getEyeHeight());
-            double dz = pos.getZ() + 0.5D - minecraft.player.posZ;
+            double dx = pos.getX() + 0.5D - minecraft.player.getX();
+            double dy = pos.getY() + 0.5D - (minecraft.player.getY() + minecraft.player.getEyeHeight());
+            double dz = pos.getZ() + 0.5D - minecraft.player.getZ();
             double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (distance > range + 16.0D) {
                 return null;
             }
 
-            float master = minecraft.gameSettings.getSoundLevel(SoundCategory.MASTER);
-            float category = minecraft.gameSettings.getSoundLevel(SoundCategory.RECORDS);
+            float master = minecraft.options.getSoundSourceVolume(SoundSource.MASTER);
+            float category = minecraft.options.getSoundSourceVolume(SoundSource.RECORDS);
             double falloff = Math.max(0.0D, 1.0D - distance / range);
             float volume = (float) (master * category * falloff);
 
@@ -283,12 +283,12 @@ public final class AudioEngine {
                 double nx = dx / horizontal;
                 double nz = dz / horizontal;
 
-                double lookX = minecraft.player.getLookVec().x;
-                double lookZ = minecraft.player.getLookVec().z;
+                double lookX = minecraft.player.getLookAngle().x;
+                double lookZ = minecraft.player.getLookAngle().z;
                 double lookLength = Math.sqrt(lookX * lookX + lookZ * lookZ);
                 if (lookLength < 1.0E-3D) {
                     // Looking straight up/down still has a defined yaw.
-                    float yaw = (float) Math.toRadians(minecraft.player.rotationYaw);
+                    float yaw = (float) Math.toRadians(minecraft.player.getYRot());
                     lookX = -Math.sin(yaw);
                     lookZ = Math.cos(yaw);
                 } else {
@@ -314,9 +314,9 @@ public final class AudioEngine {
         }
 
         private Spatial previewTarget() {
-            Minecraft minecraft = Minecraft.getMinecraft();
-            float master = minecraft.gameSettings.getSoundLevel(SoundCategory.MASTER);
-            float category = minecraft.gameSettings.getSoundLevel(SoundCategory.RECORDS);
+            Minecraft minecraft = Minecraft.getInstance();
+            float master = minecraft.options.getSoundSourceVolume(SoundSource.MASTER);
+            float category = minecraft.options.getSoundSourceVolume(SoundSource.RECORDS);
             float volume = master * category * 0.7F;
             return new Spatial(volume, volume);
         }
@@ -388,3 +388,4 @@ public final class AudioEngine {
         }
     }
 }
+

@@ -1,10 +1,13 @@
 package com.musicdiscs.data;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 
 /**
- * Everything a finished disc carries. Stored in the item's NBT tag.
+ * Everything a finished disc carries. Stored in the item's custom data
+ * component so it is saved and synced by vanilla.
  */
 public class DiscInfo {
 
@@ -18,11 +21,15 @@ public class DiscInfo {
     public int[] palette = new int[0];
 
     public static DiscInfo read(ItemStack stack) {
-        if (stack.isEmpty() || !stack.hasTagCompound()) {
+        if (stack.isEmpty()) {
             return null;
         }
-        NBTTagCompound tag = stack.getTagCompound();
-        if (!tag.hasKey("DiscId") || tag.getString("DiscId").isEmpty()) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return null;
+        }
+        CompoundTag tag = data.copyTag();
+        if (!tag.contains("DiscId") || tag.getString("DiscId").isEmpty()) {
             return null;
         }
         DiscInfo info = new DiscInfo();
@@ -32,26 +39,26 @@ public class DiscInfo {
         info.artist = tag.getString("DiscArtist");
         info.durationMs = tag.getLong("DiscDuration");
         info.size = tag.getLong("DiscSize");
-        info.color = tag.getInteger("DiscColor");
-        if (tag.hasKey("LabelPalette", 11)) {
+        info.color = tag.getInt("DiscColor");
+        if (tag.contains("LabelPalette", 11)) {
             info.palette = tag.getIntArray("LabelPalette");
         }
         return info;
     }
 
     public void write(ItemStack stack) {
-        NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
-        tag.setString("DiscId", id);
-        tag.setString("DiscFormat", format);
-        tag.setString("DiscTitle", title);
-        tag.setString("DiscArtist", artist);
-        tag.setLong("DiscDuration", durationMs);
-        tag.setLong("DiscSize", size);
-        tag.setInteger("DiscColor", color);
+        CompoundTag tag = new CompoundTag();
+        tag.putString("DiscId", id);
+        tag.putString("DiscFormat", format);
+        tag.putString("DiscTitle", title);
+        tag.putString("DiscArtist", artist);
+        tag.putLong("DiscDuration", durationMs);
+        tag.putLong("DiscSize", size);
+        tag.putInt("DiscColor", color);
         if (palette != null && palette.length > 0) {
-            tag.setIntArray("LabelPalette", palette);
+            tag.putIntArray("LabelPalette", palette);
         }
-        stack.setTagCompound(tag);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
     public String durationText() {

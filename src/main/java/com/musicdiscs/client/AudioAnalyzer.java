@@ -46,9 +46,10 @@ public final class AudioAnalyzer {
             if (result == null) {
                 return;
             }
-            Minecraft.getMinecraft().addScheduledTask(() -> callback.accept(result));
+            Minecraft.getInstance().execute(() -> callback.accept(result));
         }, "musicdiscs-analyzer");
         thread.setDaemon(true);
         thread.start();
     }
 }
+

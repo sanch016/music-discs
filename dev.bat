@@ -1,14 +1,16 @@
 @echo off
-rem Starts Gradle with the JDK 8 that is bundled in .tools when it exists,
+rem Runs Gradle with the JDK 21 bundled in .tools when it exists,
 rem otherwise falls back to JAVA_HOME and the regular Gradle wrapper.
 setlocal
-set "PROJECT_DIR=%~dp0"
-if exist "%PROJECT_DIR%.tools\jdk8\jdk8u514-b01\bin\java.exe" (
-    set "JAVA_HOME=%PROJECT_DIR%.tools\jdk8\jdk8u514-b01"
+
+for /d %%D in ("%~dp0.tools\jdk21\*") do (
+    if exist "%%~fD\bin\java.exe" set "JAVA_HOME=%%~fD"
 )
-if exist "%PROJECT_DIR%.tools\gradle-dist\gradle-4.10.2\bin\gradle.bat" (
-    call "%PROJECT_DIR%.tools\gradle-dist\gradle-4.10.2\bin\gradle.bat" %*
-) else (
-    call "%PROJECT_DIR%gradlew.bat" %*
+
+if not defined JAVA_HOME (
+    echo JAVA_HOME is not set. Install JDK 21 or put it into .tools\jdk21.
+    exit /b 1
 )
+
+call "%~dp0gradlew.bat" %*
 endlocal

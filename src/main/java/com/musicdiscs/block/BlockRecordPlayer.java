@@ -1,108 +1,110 @@
 package com.musicdiscs.block;
 
+import com.mojang.serialization.MapCodec;
+import com.musicdiscs.blockentity.RecordPlayerBlockEntity;
 import com.musicdiscs.item.ItemCustomDisc;
 import com.musicdiscs.item.ModItems;
-import com.musicdiscs.tile.TileEntityRecordPlayer;
-import net.minecraft.block.Block;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.InventoryHelper;
-import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 
-public class BlockRecordPlayer extends Block {
+public class BlockRecordPlayer extends Block implements EntityBlock {
 
-    public BlockRecordPlayer() {
-        super(Material.WOOD);
-        setHardness(2.5F);
-        setResistance(6.0F);
-        setSoundType(SoundType.WOOD);
+    public static final MapCodec<BlockRecordPlayer> CODEC = simpleCodec(BlockRecordPlayer::new);
+
+    public BlockRecordPlayer(Properties properties) {
+        super(properties);
     }
 
     @Override
-    public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn,
-                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        if (worldIn.isRemote) {
-            return true;
-        }
-        TileEntity tile = worldIn.getTileEntity(pos);
-        if (!(tile instanceof TileEntityRecordPlayer)) {
+    protected MapCodec<? extends Block> codec() {
+        return CODEC;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new RecordPlayerBlockEntity(pos, state);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hitResult) {
+        return interact(level, pos, player, stack, hand)
+                ? ItemInteractionResult.sidedSuccess(level.isClientSide)
+                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hitResult) {
+        return interact(level, pos, player, player.getItemInHand(InteractionHand.MAIN_HAND), InteractionHand.MAIN_HAND)
+                ? InteractionResult.sidedSuccess(level.isClientSide)
+                : InteractionResult.PASS;
+    }
+
+    private boolean interact(Level level, BlockPos pos, Player player, ItemStack held, InteractionHand hand) {
+        if (!(level.getBlockEntity(pos) instanceof RecordPlayerBlockEntity recordPlayer)) {
             return false;
         }
-        TileEntityRecordPlayer recordPlayer = (TileEntityRecordPlayer) tile;
-        ItemStack held = playerIn.getHeldItem(hand);
-
         if (recordPlayer.hasDisc()) {
-            ItemStack disc = recordPlayer.eject();
-            if (!disc.isEmpty()) {
-                if (!playerIn.inventory.addItemStackToInventory(disc)) {
-                    EntityItem item = new EntityItem(worldIn, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, disc);
-                    worldIn.spawnEntity(item);
+            if (!level.isClientSide) {
+                ItemStack disc = recordPlayer.eject();
+                if (!disc.isEmpty() && !player.getInventory().add(disc)) {
+                    player.drop(disc, false);
                 }
             }
             return true;
         }
-
-        if (!held.isEmpty() && held.getItem() == ModItems.customDisc && ItemCustomDisc.hasValidData(held)) {
-            recordPlayer.insert(held.copy());
-            playerIn.setHeldItem(hand, ItemStack.EMPTY);
+        if (!held.isEmpty() && held.is(ModItems.CUSTOM_DISC.get()) && ItemCustomDisc.hasValidData(held)) {
+            if (!level.isClientSide) {
+                recordPlayer.insert(held.copy());
+                if (!player.isCreative()) {
+                    held.shrink(1);
+                    if (held.isEmpty()) {
+                        player.setItemInHand(hand, ItemStack.EMPTY);
+                    }
+                }
+            }
             return true;
         }
         return false;
     }
 
+    @Nullable
     @Override
-    public boolean hasTileEntity(IBlockState state) {
-        return true;
-    }
-
-    @Override
-    public TileEntity createTileEntity(World world, IBlockState state) {
-        return new TileEntityRecordPlayer();
-    }
-
-    @Override
-    public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
-        TileEntity tile = worldIn.getTileEntity(pos);
-        if (tile instanceof TileEntityRecordPlayer) {
-            TileEntityRecordPlayer recordPlayer = (TileEntityRecordPlayer) tile;
-            recordPlayer.stopPlayback();
-            ItemStack disc = recordPlayer.removeDisc();
-            if (!disc.isEmpty()) {
-                InventoryHelper.spawnItemStack(worldIn, pos.getX(), pos.getY(), pos.getZ(), disc);
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                  BlockEntityType<T> type) {
+        if (level.isClientSide) {
+            return null;
+        }
+        return (BlockEntityTicker<T>) (lvl, pos, st, be) -> {
+            if (be instanceof RecordPlayerBlockEntity player) {
+                RecordPlayerBlockEntity.tick(lvl, pos, st, player);
             }
-        }
-        super.breakBlock(worldIn, pos, state);
+        };
     }
 
     @Override
-    public boolean hasComparatorInputOverride(IBlockState state) {
+    protected boolean hasAnalogOutputSignal(BlockState state) {
         return true;
     }
 
     @Override
-    public int getComparatorInputOverride(IBlockState blockState, World worldIn, BlockPos pos) {
-        TileEntity tile = worldIn.getTileEntity(pos);
-        if (tile instanceof TileEntityRecordPlayer && ((TileEntityRecordPlayer) tile).isPlaying()) {
-            return 15;
-        }
-        return 0;
-    }
-
-    @Override
-    public boolean isOpaqueCube(IBlockState state) {
-        return true;
-    }
-
-    @Override
-    public boolean isFullCube(IBlockState state) {
-        return true;
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof RecordPlayerBlockEntity player && player.isPlaying() ? 15 : 0;
     }
 }

@@ -1,10 +1,10 @@
 package com.musicdiscs.item;
 
-import net.minecraft.item.Item;
+import net.minecraft.world.item.Item;
 
 public class ItemBlankDisc extends Item {
 
-    public ItemBlankDisc() {
-        setMaxStackSize(16);
+    public ItemBlankDisc(Properties properties) {
+        super(properties.stacksTo(16));
     }
 }

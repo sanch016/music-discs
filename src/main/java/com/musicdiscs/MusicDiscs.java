@@ -1,98 +1,60 @@
 package com.musicdiscs;
 
 import com.musicdiscs.block.ModBlocks;
-import com.musicdiscs.common.CommonProxy;
-import com.musicdiscs.common.DiscStorage;
-import com.musicdiscs.common.GuiHandler;
-import com.musicdiscs.common.ServerEvents;
-import com.musicdiscs.common.CommandMusicDiscs;
+import com.musicdiscs.blockentity.ModBlockEntities;
 import com.musicdiscs.item.ModItems;
-import com.musicdiscs.network.Network;
-import com.musicdiscs.tile.TileEntityRecordLathe;
-import com.musicdiscs.tile.TileEntityRecordPlayer;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.FMLCommonHandler;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.SidedProxy;
-import net.minecraftforge.fml.common.event.FMLInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLServerStartedEvent;
-import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
-import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
-import net.minecraftforge.fml.common.network.NetworkRegistry;
-import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
-import net.minecraftforge.fml.common.registry.GameRegistry;
+import com.musicdiscs.menu.ModMenus;
+import com.musicdiscs.network.ModNetwork;
+import com.musicdiscs.server.ServerEvents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig.Type;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Mod(modid = MusicDiscs.MODID, name = MusicDiscs.NAME, version = MusicDiscs.VERSION,
-        acceptedMinecraftVersions = "[1.12,1.13)")
+@Mod(MusicDiscs.MODID)
 public class MusicDiscs {
 
     public static final String MODID = "musicdiscs";
-    public static final String NAME = "Music Discs";
-    public static final String VERSION = "1.0.0";
+    public static final Logger LOGGER = LoggerFactory.getLogger("MusicDiscs");
 
-    @Mod.Instance(MODID)
-    public static MusicDiscs instance;
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    @SidedProxy(clientSide = "com.musicdiscs.client.ClientProxy", serverSide = "com.musicdiscs.common.CommonProxy")
-    public static CommonProxy proxy;
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = CREATIVE_TABS.register("music_discs",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.musicdiscs"))
+                    .icon(() -> ModItems.CUSTOM_DISC.get().getDefaultInstance())
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.BLANK_DISC.get());
+                        output.accept(ModItems.CUSTOM_DISC.get());
+                        output.accept(ModBlocks.RECORD_LATHE_ITEM.get());
+                        output.accept(ModBlocks.RECORD_PLAYER_ITEM.get());
+                    })
+                    .build());
 
-    public static SimpleNetworkWrapper NETWORK;
+    public MusicDiscs(IEventBus modBus, ModContainer modContainer) {
+        ModItems.register(modBus);
+        ModBlocks.register(modBus);
+        ModBlockEntities.register(modBus);
+        ModMenus.register(modBus);
+        CREATIVE_TABS.register(modBus);
 
-    public static CreativeTabs TAB;
+        modBus.addListener(ModNetwork::register);
+        modContainer.registerConfig(Type.COMMON, com.musicdiscs.ModConfig.SPEC);
 
-    @Mod.EventHandler
-    public void preInit(FMLPreInitializationEvent event) {
-        ModConfig.load(event.getSuggestedConfigurationFile());
-
-        TAB = new CreativeTabs(MODID) {
-            @Override
-            public ItemStack getTabIconItem() {
-                return new ItemStack(ModItems.customDisc);
-            }
-        };
-
-        ModItems.register();
-        ModBlocks.register();
-        NETWORK = NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
-        Network.register();
-        proxy.preInit(event);
+        NeoForge.EVENT_BUS.register(new ServerEvents());
+        LOGGER.info("Music Discs 1.21.1 NeoForge initialized");
     }
 
-    @Mod.EventHandler
-    public void init(FMLInitializationEvent event) {
-        NetworkRegistry.INSTANCE.registerGuiHandler(this, new GuiHandler());
-        GameRegistry.registerTileEntity(TileEntityRecordLathe.class, new ResourceLocation(MODID, "record_lathe"));
-        GameRegistry.registerTileEntity(TileEntityRecordPlayer.class, new ResourceLocation(MODID, "record_player"));
-        MinecraftForge.EVENT_BUS.register(new ServerEvents());
-        proxy.init(event);
-    }
-
-    @Mod.EventHandler
-    public void postInit(FMLPostInitializationEvent event) {
-        proxy.postInit(event);
-    }
-
-    @Mod.EventHandler
-    public void serverStarting(FMLServerStartingEvent event) {
-        event.registerServerCommand(new CommandMusicDiscs());
-    }
-
-    @Mod.EventHandler
-    public void serverStarted(FMLServerStartedEvent event) {
-        DiscStorage.serverStarted(FMLCommonHandler.instance().getMinecraftServerInstance());
-    }
-
-    @Mod.EventHandler
-    public void serverStopping(FMLServerStoppingEvent event) {
-        DiscStorage.serverStopping();
-    }
-
-    public static ResourceLocation id(String path) {
-        return new ResourceLocation(MODID, path);
+    public static net.minecraft.resources.ResourceLocation id(String path) {
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, path);
     }
 }

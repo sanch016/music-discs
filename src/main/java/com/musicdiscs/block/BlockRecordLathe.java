@@ -1,68 +1,47 @@
 package com.musicdiscs.block;
 
-import com.musicdiscs.MusicDiscs;
-import com.musicdiscs.common.GuiHandler;
-import com.musicdiscs.tile.TileEntityRecordLathe;
-import net.minecraft.block.Block;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.InventoryHelper;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import com.mojang.serialization.MapCodec;
+import com.musicdiscs.blockentity.RecordLatheBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 
-public class BlockRecordLathe extends Block {
+public class BlockRecordLathe extends Block implements EntityBlock {
 
-    public BlockRecordLathe() {
-        super(Material.WOOD);
-        setHardness(2.5F);
-        setResistance(6.0F);
-        setSoundType(SoundType.WOOD);
+    public static final MapCodec<BlockRecordLathe> CODEC = simpleCodec(BlockRecordLathe::new);
+
+    public BlockRecordLathe(Properties properties) {
+        super(properties);
     }
 
     @Override
-    public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn,
-                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        if (!worldIn.isRemote) {
-            TileEntity tile = worldIn.getTileEntity(pos);
-            if (tile instanceof TileEntityRecordLathe) {
-                playerIn.openGui(MusicDiscs.instance, GuiHandler.RECORD_LATHE, worldIn,
-                        pos.getX(), pos.getY(), pos.getZ());
+    protected MapCodec<? extends Block> codec() {
+        return CODEC;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new RecordLatheBlockEntity(pos, state);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hitResult) {
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            BlockEntity blockEntity = level.getBlockEntity(pos);
+            if (blockEntity instanceof RecordLatheBlockEntity lathe) {
+                serverPlayer.openMenu(lathe, buffer -> buffer.writeBlockPos(pos));
             }
         }
-        return true;
-    }
-
-    @Override
-    public boolean hasTileEntity(IBlockState state) {
-        return true;
-    }
-
-    @Override
-    public TileEntity createTileEntity(World world, IBlockState state) {
-        return new TileEntityRecordLathe();
-    }
-
-    @Override
-    public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
-        TileEntity tile = worldIn.getTileEntity(pos);
-        if (tile instanceof TileEntityRecordLathe) {
-            InventoryHelper.dropInventoryItems(worldIn, pos, (TileEntityRecordLathe) tile);
-        }
-        super.breakBlock(worldIn, pos, state);
-    }
-
-    @Override
-    public boolean isOpaqueCube(IBlockState state) {
-        return true;
-    }
-
-    @Override
-    public boolean isFullCube(IBlockState state) {
-        return true;
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

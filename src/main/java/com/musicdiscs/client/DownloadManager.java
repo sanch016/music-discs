@@ -1,10 +1,10 @@
 package com.musicdiscs.client;
 
-import com.musicdiscs.MusicDiscs;
-import com.musicdiscs.network.PacketDiscChunk;
-import com.musicdiscs.network.PacketRequestDisc;
+import com.musicdiscs.network.DiscChunkPayload;
+import com.musicdiscs.network.RequestDiscPayload;
 import com.musicdiscs.util.AudioFileInfo;
 import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.io.File;
 import java.io.RandomAccessFile;
@@ -44,7 +44,7 @@ public final class DownloadManager {
         if (download == null) {
             download = new Download(hash, format);
             DOWNLOADS.put(hash, download);
-            MusicDiscs.NETWORK.sendToServer(new PacketRequestDisc(hash));
+            PacketDistributor.sendToServer(new RequestDiscPayload(hash));
         }
         if (callback != null) {
             download.callbacks.add(callback);
@@ -52,33 +52,33 @@ public final class DownloadManager {
         download.lastActivity = System.currentTimeMillis();
     }
 
-    public static void onChunk(PacketDiscChunk message) {
-        if (message.hash == null || message.format == null || message.data == null) {
+    public static void onChunk(DiscChunkPayload message) {
+        if (message.hash() == null || message.format() == null || message.data() == null) {
             return;
         }
-        Download download = DOWNLOADS.get(message.hash);
+        Download download = DOWNLOADS.get(message.hash());
         if (download == null) {
-            if (DiscCache.has(message.hash, message.format)) {
+            if (DiscCache.has(message.hash(), message.format())) {
                 return;
             }
-            download = new Download(message.hash, message.format);
-            DOWNLOADS.put(message.hash, download);
+            download = new Download(message.hash(), message.format());
+            DOWNLOADS.put(message.hash(), download);
         }
-        if (!download.format.equals(message.format)) {
+        if (!download.format.equals(message.format())) {
             return;
         }
-        if (message.offset == 0 && download.received > 0L) {
+        if (message.offset() == 0 && download.received > 0L) {
             download.reset();
         }
         try {
-            download.write(message.offset, message.data, message.total);
+            download.write(message.offset(), message.data(), message.total());
             download.lastActivity = System.currentTimeMillis();
             if (download.total > 0L && download.received >= download.total) {
                 complete(download);
             }
         } catch (Exception e) {
             download.delete();
-            DOWNLOADS.remove(message.hash);
+            DOWNLOADS.remove(message.hash());
         }
     }
 
@@ -95,7 +95,7 @@ public final class DownloadManager {
         Thread verifier = new Thread(() -> {
             final String actual = AudioFileInfo.sha256(temp);
             final boolean valid = actual.equalsIgnoreCase(hash) && temp.length() == expectedSize;
-            Minecraft.getMinecraft().addScheduledTask(() -> {
+            Minecraft.getInstance().execute(() -> {
                 if (!valid) {
                     temp.delete();
                     return;
@@ -132,7 +132,7 @@ public final class DownloadManager {
             if (now - download.lastActivity > RETRY_AFTER_MS && download.retries < MAX_RETRIES) {
                 download.retries++;
                 download.lastActivity = now;
-                MusicDiscs.NETWORK.sendToServer(new PacketRequestDisc(download.hash));
+                PacketDistributor.sendToServer(new RequestDiscPayload(download.hash));
             }
         }
     }
@@ -198,3 +198,5 @@ public final class DownloadManager {
         }
     }
 }
+
+

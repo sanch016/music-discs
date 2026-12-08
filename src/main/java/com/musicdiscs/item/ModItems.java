@@ -1,29 +1,24 @@
 package com.musicdiscs.item;
 
 import com.musicdiscs.MusicDiscs;
-import net.minecraft.item.Item;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModItems {
 
-    public static Item blankDisc;
-    public static Item customDisc;
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MusicDiscs.MODID);
+
+    public static final DeferredItem<Item> BLANK_DISC = ITEMS.register("blank_disc",
+            () -> new ItemBlankDisc(new Item.Properties()));
+    public static final DeferredItem<ItemCustomDisc> CUSTOM_DISC = ITEMS.register("custom_disc",
+            () -> new ItemCustomDisc(new Item.Properties()));
 
     private ModItems() {
     }
 
-    public static void register() {
-        blankDisc = new ItemBlankDisc();
-        register(blankDisc, "blank_disc");
-
-        customDisc = new ItemCustomDisc();
-        register(customDisc, "custom_disc");
-    }
-
-    private static void register(Item item, String name) {
-        item.setRegistryName(MusicDiscs.MODID, name);
-        item.setUnlocalizedName(MusicDiscs.MODID + "." + name);
-        item.setCreativeTab(MusicDiscs.TAB);
-        ForgeRegistries.ITEMS.register(item);
+    public static void register(IEventBus modBus) {
+        ITEMS.register(modBus);
     }
 }

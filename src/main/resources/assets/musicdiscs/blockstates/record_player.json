@@ -1,5 +1,5 @@
 {
   "variants": {
-    "normal": { "model": "musicdiscs:record_player" }
+    "": { "model": "musicdiscs:block/record_player" }
   }
 }

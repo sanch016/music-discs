@@ -13,7 +13,7 @@ public final class DiscCache {
     }
 
     public static File directory() {
-        File directory = new File(Minecraft.getMinecraft().mcDataDir, "musicdiscs");
+        File directory = new File(Minecraft.getInstance().gameDirectory, "musicdiscs");
         if (!directory.exists() && !directory.mkdirs()) {
             System.err.println("[MusicDiscs] Could not create client cache directory");
         }
@@ -89,3 +89,4 @@ public final class DiscCache {
         }
     }
 }
+
