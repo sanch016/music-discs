@@ -60,6 +60,23 @@ tasks.named('jar', Jar) {
     exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/MANIFEST.MF'
 }
 
+// Forge's dev module classloader only exposes the mod's own output directory,
+// not Gradle's runtime classpath. Put the shaded decoder next to the classes
+// so MP3 playback also works in runClient/runServer.
+def unpackShaded = tasks.register('unpackShaded', Copy) {
+    from { configurations.shade.collect { it.isDirectory() ? it : zipTree(it) } }
+    into layout.buildDirectory.dir('classes/java/main')
+    include 'javazoom/**'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+tasks.named('classes').configure { finalizedBy unpackShaded }
+tasks.named('jar', Jar).configure { dependsOn unpackShaded }
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runClient' || name == 'runServer') {
+        dependsOn unpackShaded
+    }
+}
+
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
             minecraft_version      : minecraft_version,
