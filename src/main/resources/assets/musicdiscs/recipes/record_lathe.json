@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "ISI",
+    "IRI"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "S": { "item": "minecraft:stone", "data": 0 },
+    "R": { "item": "minecraft:redstone" }
+  },
+  "result": {
+    "item": "musicdiscs:record_lathe",
+    "count": 1
+  }
+}

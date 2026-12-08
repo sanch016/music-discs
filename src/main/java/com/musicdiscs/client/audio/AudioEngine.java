@@ -1,0 +1,390 @@
+package com.musicdiscs.client.audio;
+
+import com.musicdiscs.client.ClientConfig;
+import com.musicdiscs.client.DiscCache;
+import com.musicdiscs.client.DownloadManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.BlockPos;
+
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.SourceDataLine;
+import java.io.File;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/**
+ * Streaming playback for custom discs. Each record player owns one decoder
+ * thread and one stereo Java Sound line.
+ *
+ * <p>The output is always 16 bit stereo. Distance controls the overall volume
+ * and the angle between the player's view and the record player controls a
+ * balance pan, so turning the camera moves the sound towards one ear. Gains are
+ * interpolated across every buffer to avoid clicks.</p>
+ */
+public final class AudioEngine {
+
+    /** Gain of the far ear when the source is fully to one side. */
+    private static final float FAR_EAR_GAIN = 0.3F;
+
+    private static final Map<BlockPos, Track> TRACKS = new HashMap<>();
+    private static Track preview;
+
+    private AudioEngine() {
+    }
+
+    public static void play(BlockPos pos, String hash, String format, long durationMs, long elapsedMs) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft.world == null || pos == null || hash == null || hash.isEmpty()) {
+            return;
+        }
+        String fmt = format == null || format.isEmpty() ? "ogg" : format;
+        if (durationMs > 0L && elapsedMs > durationMs + 1000L) {
+            return;
+        }
+
+        Track existing = TRACKS.get(pos);
+        if (existing != null) {
+            if (existing.hash.equals(hash)) {
+                long drift = Math.abs(existing.currentPositionMs() - elapsedMs);
+                if (drift < 2000L) {
+                    return;
+                }
+            }
+            existing.stop();
+            TRACKS.remove(pos);
+        }
+
+        if (!DiscCache.has(hash, fmt)) {
+            final long requestedAt = System.currentTimeMillis();
+            DownloadManager.ensure(hash, fmt, () ->
+                    play(pos, hash, fmt, durationMs, elapsedMs + (System.currentTimeMillis() - requestedAt)));
+            return;
+        }
+
+        Track track = new Track(pos, hash, DiscCache.file(hash, fmt), fmt, Math.max(0L, elapsedMs), durationMs, false);
+        TRACKS.put(pos, track);
+        track.start();
+    }
+
+    public static void stop(BlockPos pos) {
+        Track track = TRACKS.remove(pos);
+        if (track != null) {
+            track.stop();
+        }
+    }
+
+    public static void stopAll() {
+        for (Track track : TRACKS.values()) {
+            track.stop();
+        }
+        TRACKS.clear();
+        stopPreview();
+    }
+
+    public static void playPreview(File file, String format) {
+        stopPreview();
+        if (file == null || !file.isFile()) {
+            return;
+        }
+        preview = new Track(null, "preview", file, format, 0L, Long.MAX_VALUE, true);
+        preview.start();
+    }
+
+    public static void stopPreview() {
+        if (preview != null) {
+            preview.stop();
+            preview = null;
+        }
+    }
+
+    public static boolean isPreviewing() {
+        return preview != null && !preview.finished;
+    }
+
+    public static void tick() {
+        Iterator<Map.Entry<BlockPos, Track>> iterator = TRACKS.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Track track = iterator.next().getValue();
+            if (track.finished) {
+                iterator.remove();
+            }
+        }
+        if (Minecraft.getMinecraft().world == null) {
+            stopAll();
+        }
+    }
+
+    private static final class Spatial {
+        final float left;
+        final float right;
+
+        Spatial(float left, float right) {
+            this.left = left;
+            this.right = right;
+        }
+    }
+
+    private static class Track implements Runnable {
+
+        private final BlockPos pos;
+        private final String hash;
+        private final File file;
+        private final String format;
+        private final long startMs;
+        private final long durationMs;
+        private final boolean preview;
+        private final long wallStart = System.currentTimeMillis();
+
+        private volatile boolean running = true;
+        private volatile boolean finished;
+        private volatile SourceDataLine line;
+        private Thread thread;
+
+        // Smoothed gains, carried from buffer to buffer.
+        private float leftGain;
+        private float rightGain;
+
+        Track(BlockPos pos, String hash, File file, String format, long startMs, long durationMs, boolean preview) {
+            this.pos = pos;
+            this.hash = hash;
+            this.file = file;
+            this.format = format;
+            this.startMs = startMs;
+            this.durationMs = durationMs;
+            this.preview = preview;
+        }
+
+        long currentPositionMs() {
+            return startMs + (System.currentTimeMillis() - wallStart);
+        }
+
+        void start() {
+            thread = new Thread(this, "musicdiscs-audio");
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        void stop() {
+            running = false;
+            SourceDataLine current = line;
+            if (current != null) {
+                try {
+                    current.stop();
+                    current.flush();
+                } catch (Exception ignored) {
+                }
+            }
+            if (thread != null) {
+                thread.interrupt();
+            }
+        }
+
+        @Override
+        public void run() {
+            AudioDecoder decoder = null;
+            SourceDataLine output = null;
+            try {
+                decoder = AudioDecoderFactory.open(file, format, Math.max(0L, startMs));
+                AudioFormat sourceFormat = decoder.getFormat();
+                int channels = Math.max(1, sourceFormat.getChannels());
+                float sampleRate = sourceFormat.getSampleRate();
+                if (sampleRate <= 0.0F || Float.isNaN(sampleRate)) {
+                    sampleRate = 44100.0F;
+                }
+                AudioFormat stereoFormat = new AudioFormat(sampleRate, 16, 2, true, false);
+
+                // Keep both the decoder chunk and the line buffer small so a
+                // camera turn is audible almost immediately (~10 ms chunks,
+                // ~50 ms line buffer) instead of a fifth of a second later.
+                int frameSize = channels * 2;
+                int framesPerChunk = Math.max(128, Math.round(sampleRate / 100.0F));
+                int inputSize = framesPerChunk * frameSize;
+                inputSize = Math.max(512, Math.min(8192, inputSize));
+                inputSize = Math.max(frameSize, (inputSize / frameSize) * frameSize);
+                int lineBuffer = Math.max(2048, Math.min(16384, Math.round(sampleRate * 0.05F) * 4));
+
+                output = AudioSystem.getSourceDataLine(stereoFormat);
+                output.open(stereoFormat, lineBuffer);
+                output.start();
+                line = output;
+
+                byte[] input = new byte[inputSize];
+                byte[] rendered = new byte[input.length * 2];
+
+                while (running) {
+                    Spatial target = preview ? previewTarget() : spatialTarget();
+                    if (target == null) {
+                        break;
+                    }
+                    int read = decoder.read(input);
+                    if (read < 0) {
+                        break;
+                    }
+                    int renderedLength = render(input, read, channels, target, rendered, !preview);
+                    if (renderedLength > 0) {
+                        output.write(rendered, 0, renderedLength);
+                    }
+                    if (durationMs > 0L && durationMs != Long.MAX_VALUE
+                            && currentPositionMs() > durationMs + 1500L) {
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("[MusicDiscs] Playback error for " + file.getName() + ": " + e.getMessage());
+            } finally {
+                finished = true;
+                if (decoder != null) {
+                    try {
+                        decoder.close();
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (output != null) {
+                    try {
+                        output.stop();
+                        output.flush();
+                        output.close();
+                    } catch (Exception ignored) {
+                    }
+                }
+                line = null;
+            }
+        }
+
+        /**
+         * @return target gains, or null when the player is too far away and the
+         *         track should stop.
+         */
+        private Spatial spatialTarget() {
+            Minecraft minecraft = Minecraft.getMinecraft();
+            if (minecraft.world == null || minecraft.player == null) {
+                return null;
+            }
+            double range = Math.max(8, ClientConfig.playRadius);
+            double dx = pos.getX() + 0.5D - minecraft.player.posX;
+            double dy = pos.getY() + 0.5D - (minecraft.player.posY + minecraft.player.getEyeHeight());
+            double dz = pos.getZ() + 0.5D - minecraft.player.posZ;
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (distance > range + 16.0D) {
+                return null;
+            }
+
+            float master = minecraft.gameSettings.getSoundLevel(SoundCategory.MASTER);
+            float category = minecraft.gameSettings.getSoundLevel(SoundCategory.RECORDS);
+            double falloff = Math.max(0.0D, 1.0D - distance / range);
+            float volume = (float) (master * category * falloff);
+
+            double horizontal = Math.sqrt(dx * dx + dz * dz);
+            float pan = 0.0F;
+            if (horizontal > 1.0E-4D) {
+                double nx = dx / horizontal;
+                double nz = dz / horizontal;
+
+                double lookX = minecraft.player.getLookVec().x;
+                double lookZ = minecraft.player.getLookVec().z;
+                double lookLength = Math.sqrt(lookX * lookX + lookZ * lookZ);
+                if (lookLength < 1.0E-3D) {
+                    // Looking straight up/down still has a defined yaw.
+                    float yaw = (float) Math.toRadians(minecraft.player.rotationYaw);
+                    lookX = -Math.sin(yaw);
+                    lookZ = Math.cos(yaw);
+                } else {
+                    lookX /= lookLength;
+                    lookZ /= lookLength;
+                }
+
+                // Player's right vector in the horizontal plane.
+                double rightX = -lookZ;
+                double rightZ = lookX;
+                pan = (float) (nx * rightX + nz * rightZ);
+                pan = Math.max(-1.0F, Math.min(1.0F, pan));
+            }
+
+            // Balance pan: the near ear keeps full volume, the far ear stays
+            // audible but noticeably quieter (FAR_EAR_GAIN), so panning does
+            // not cut half of the music away.
+            float rightAmount = Math.max(0.0F, pan);
+            float leftAmount = Math.max(0.0F, -pan);
+            float left = volume * (1.0F - (1.0F - FAR_EAR_GAIN) * rightAmount);
+            float right = volume * (1.0F - (1.0F - FAR_EAR_GAIN) * leftAmount);
+            return new Spatial(left, right);
+        }
+
+        private Spatial previewTarget() {
+            Minecraft minecraft = Minecraft.getMinecraft();
+            float master = minecraft.gameSettings.getSoundLevel(SoundCategory.MASTER);
+            float category = minecraft.gameSettings.getSoundLevel(SoundCategory.RECORDS);
+            float volume = master * category * 0.7F;
+            return new Spatial(volume, volume);
+        }
+
+        /**
+         * Expands mono to stereo, pans stereo channels and smoothly ramps the
+         * gains over the buffer so camera movement never produces clicks.
+         *
+         * <p>Positional playback downmixes to mono first: a record player is a
+         * point source, and this way no instrument disappears when the track is
+         * panned to one side. The GUI preview keeps the original stereo.</p>
+         */
+        private int render(byte[] input, int length, int channels, Spatial target, byte[] output, boolean downmix) {
+            int frameBytes = channels * 2;
+            int frames = length / frameBytes;
+            if (frames <= 0) {
+                return 0;
+            }
+
+            float startLeft = leftGain;
+            float startRight = rightGain;
+            float stepLeft = (target.left - startLeft) / frames;
+            float stepRight = (target.right - startRight) / frames;
+
+            int out = 0;
+            for (int frame = 0; frame < frames; frame++) {
+                float gainLeft = startLeft + stepLeft * frame;
+                float gainRight = startRight + stepRight * frame;
+
+                int offset = frame * frameBytes;
+                short sampleLeft = (short) ((input[offset] & 0xFF) | (input[offset + 1] << 8));
+                short sampleRight;
+                if (channels == 1) {
+                    sampleRight = sampleLeft;
+                } else {
+                    sampleRight = (short) ((input[offset + 2] & 0xFF) | (input[offset + 3] << 8));
+                }
+
+                int outLeft;
+                int outRight;
+                if (downmix) {
+                    int mono = (sampleLeft + sampleRight) / 2;
+                    outLeft = clamp((int) (mono * gainLeft));
+                    outRight = clamp((int) (mono * gainRight));
+                } else {
+                    outLeft = clamp((int) (sampleLeft * gainLeft));
+                    outRight = clamp((int) (sampleRight * gainRight));
+                }
+
+                output[out++] = (byte) (outLeft & 0xFF);
+                output[out++] = (byte) ((outLeft >> 8) & 0xFF);
+                output[out++] = (byte) (outRight & 0xFF);
+                output[out++] = (byte) ((outRight >> 8) & 0xFF);
+            }
+
+            leftGain = target.left;
+            rightGain = target.right;
+            return out;
+        }
+
+        private int clamp(int sample) {
+            if (sample > 32767) {
+                return 32767;
+            }
+            if (sample < -32768) {
+                return -32768;
+            }
+            return sample;
+        }
+    }
+}

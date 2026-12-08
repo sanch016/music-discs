@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "musicdiscs",
+    "name": "Music Discs",
+    "description": "Cut your own music files into playable records. The audio is uploaded to the server once and streamed to every player nearby, so custom discs work in multiplayer.",
+    "version": "${version}",
+    "mcversion": "1.12.2",
+    "url": "",
+    "updateUrl": "",
+    "authorList": ["Music Discs"],
+    "credits": "MP3 decoding by JLayer (LGPL 2.1).",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

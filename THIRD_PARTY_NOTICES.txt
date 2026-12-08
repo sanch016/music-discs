@@ -1,0 +1,17 @@
+Third party notices
+===================
+
+JLayer (javazoom.jl)
+--------------------
+Version: 1.0.1.4 (com.googlecode.soundlibs:jlayer)
+License: GNU Lesser General Public License, version 2.1
+Source: https://github.com/umjammer/jlayer
+Maven:  https://repo1.maven.org/maven2/com/googlecode/soundlibs/jlayer/1.0.1.4/
+
+JLayer is embedded into the mod jar to decode MP3 files. The library is used
+unmodified. The full LGPL 2.1 text is available at
+https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+
+Ogg Vorbis decoding uses the codec that ships with Minecraft itself
+(com.paulscode:codecjorbis / JOrbis), so no additional library is bundled for
+OGG playback.

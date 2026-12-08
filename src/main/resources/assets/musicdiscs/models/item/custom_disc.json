@@ -1,0 +1,14 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "musicdiscs:items/record_vanilla",
+    "layer1": "musicdiscs:items/label_0",
+    "layer2": "musicdiscs:items/label_1",
+    "layer3": "musicdiscs:items/label_2",
+    "layer4": "musicdiscs:items/label_3",
+    "layer5": "musicdiscs:items/label_4",
+    "layer6": "musicdiscs:items/label_5",
+    "layer7": "musicdiscs:items/label_6",
+    "layer8": "musicdiscs:items/label_7"
+  }
+}
