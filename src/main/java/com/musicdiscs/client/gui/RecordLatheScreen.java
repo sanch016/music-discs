@@ -6,6 +6,7 @@ import com.musicdiscs.client.ClientConfig;
 import com.musicdiscs.client.CoverPalette;
 import com.musicdiscs.client.UploadClient;
 import com.musicdiscs.client.audio.AudioEngine;
+import com.musicdiscs.client.render.DiscTextureCache;
 import com.musicdiscs.item.ItemCustomDisc;
 import com.musicdiscs.menu.RecordLatheMenu;
 import com.musicdiscs.util.AudioFileInfo;
@@ -37,8 +38,6 @@ public class RecordLatheScreen extends AbstractContainerScreen<RecordLatheMenu> 
 
     private static final int PREVIEW_LEFT = 153;
     private static final int PREVIEW_TOP = 82;
-    private static final int PREVIEW_CENTER_X = 171;
-    private static final int PREVIEW_CENTER_Y = 100;
     private static final int PREVIEW_SIZE = 36;
 
     private static final int PROGRESS_LEFT = 10;
@@ -203,35 +202,9 @@ public class RecordLatheScreen extends AbstractContainerScreen<RecordLatheMenu> 
     }
 
     private void drawRingPreview(GuiGraphics graphics) {
-        int cx = leftPos + PREVIEW_CENTER_X;
-        int cy = topPos + PREVIEW_CENTER_Y;
-        fillCircle(graphics, cx, cy, 15, 0xFF171717);
-        fillCircle(graphics, cx, cy, 9, 0xFF151515);
-        for (int y = -8; y <= 8; y++) {
-            for (int x = -8; x <= 8; x++) {
-                if (x * x + y * y > 64) {
-                    continue;
-                }
-                int color = labelColor;
-                if (palette != null && palette.length >= 16) {
-                    double angle = Math.atan2(-y, x);
-                    if (angle < 0.0D) {
-                        angle += Math.PI * 2.0D;
-                    }
-                    double position = (angle / (Math.PI * 2.0D) + 0.5D / 8.0D) % 1.0D;
-                    color = CoverPalette.colorAt(palette, position);
-                }
-                graphics.fill(cx + x, cy + y, cx + x + 1, cy + y + 1, 0xFF000000 | color);
-            }
-        }
-        fillCircle(graphics, cx, cy, 2, 0xFF050505);
-    }
-
-    private void fillCircle(GuiGraphics graphics, int cx, int cy, int radius, int color) {
-        for (int y = -radius; y <= radius; y++) {
-            int half = (int) Math.sqrt(radius * radius - y * y);
-            graphics.fill(cx - half, cy + y, cx + half + 1, cy + y + 1, color);
-        }
+        ResourceLocation preview = DiscTextureCache.get(palette, labelColor);
+        graphics.blit(preview, leftPos + PREVIEW_LEFT, topPos + PREVIEW_TOP,
+                PREVIEW_SIZE, PREVIEW_SIZE, 0.0F, 0.0F, 16, 16, 16, 16);
     }
 
     private void drawPaletteStrip(GuiGraphics graphics) {
