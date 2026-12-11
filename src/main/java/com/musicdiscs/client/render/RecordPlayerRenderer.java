@@ -4,9 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.musicdiscs.blockentity.RecordPlayerBlockEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -22,12 +22,17 @@ public class RecordPlayerRenderer implements BlockEntityRenderer<RecordPlayerBlo
         }
         spawnNotes(blockEntity);
         ItemStack disc = blockEntity.getDisc();
+        Level level = blockEntity.getLevel();
+        int light = packedLight;
+        if (level != null) {
+            light = LevelRenderer.getLightColor(level, blockEntity.getBlockPos().above());
+        }
         pose.pushPose();
-        pose.translate(0.5D, 1.012D, 0.5D);
+        pose.translate(0.5D, 1.412D, 0.5D);
         pose.mulPose(Axis.XP.rotationDegrees(90.0F));
         pose.scale(0.8F, 0.8F, 0.8F);
         Minecraft.getInstance().getItemRenderer().renderStatic(disc, ItemDisplayContext.FIXED,
-                packedLight, packedOverlay, pose, buffers, blockEntity.getLevel(),
+                light, packedOverlay, pose, buffers, level,
                 blockEntity.getBlockPos().hashCode());
         pose.popPose();
     }
