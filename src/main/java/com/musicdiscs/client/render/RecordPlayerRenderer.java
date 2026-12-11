@@ -28,7 +28,7 @@ public class RecordPlayerRenderer implements BlockEntityRenderer<RecordPlayerBlo
             light = LevelRenderer.getLightColor(level, blockEntity.getBlockPos().above());
         }
         pose.pushPose();
-        pose.translate(0.5D, 1.412D, 0.5D);
+        pose.translate(0.5D, 1.02D, 0.5D);
         pose.mulPose(Axis.XP.rotationDegrees(90.0F));
         pose.scale(0.8F, 0.8F, 0.8F);
         Minecraft.getInstance().getItemRenderer().renderStatic(disc, ItemDisplayContext.FIXED,
