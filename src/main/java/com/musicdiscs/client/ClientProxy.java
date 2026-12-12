@@ -2,8 +2,10 @@ package com.musicdiscs.client;
 
 import com.musicdiscs.MusicDiscs;
 import com.musicdiscs.client.audio.AudioEngine;
+import com.musicdiscs.client.render.RenderCustomDisc;
 import com.musicdiscs.client.render.RenderRecordPlayer;
 import com.musicdiscs.common.CommonProxy;
+import com.musicdiscs.item.ModItems;
 import com.musicdiscs.network.PacketDiscChunk;
 import com.musicdiscs.network.PacketPlay;
 import com.musicdiscs.tile.TileEntityRecordPlayer;
@@ -21,6 +23,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void preInit(FMLPreInitializationEvent event) {
+        ModItems.customDisc.setTileEntityItemStackRenderer(new RenderCustomDisc());
         MinecraftForge.EVENT_BUS.register(new ClientModelEvents());
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
     }

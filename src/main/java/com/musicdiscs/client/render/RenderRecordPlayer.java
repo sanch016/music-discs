@@ -3,7 +3,6 @@ package com.musicdiscs.client.render;
 import com.musicdiscs.tile.TileEntityRecordPlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.ItemStack;
@@ -26,13 +25,19 @@ public class RenderRecordPlayer extends TileEntitySpecialRenderer<TileEntityReco
         if (stack.isEmpty()) {
             return;
         }
+
+        World world = te.getWorld();
+        // The platter is the top face of the block, so light the disc with the
+        // block above it. Item lighting would turn the downward face black.
+        float brightness = world == null ? 1.0F : world.getLightBrightness(te.getPos().up());
+
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + 0.5D, y + 1.012D, z + 0.5D);
+        GlStateManager.translate(x + 0.5D, y + 1.005D, z + 0.5D);
         GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
         GlStateManager.scale(0.8F, 0.8F, 0.8F);
-        RenderHelper.enableStandardItemLighting();
+        DiscQuadRenderer.pushBrightness(brightness);
         Minecraft.getMinecraft().getRenderItem().renderItem(stack, ItemCameraTransforms.TransformType.FIXED);
-        RenderHelper.disableStandardItemLighting();
+        DiscQuadRenderer.popBrightness();
         GlStateManager.popMatrix();
     }
 

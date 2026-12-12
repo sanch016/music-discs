@@ -5,6 +5,7 @@ import com.musicdiscs.client.ClientConfig;
 import com.musicdiscs.client.CoverPalette;
 import com.musicdiscs.client.UploadClient;
 import com.musicdiscs.client.audio.AudioEngine;
+import com.musicdiscs.client.render.DiscTextureCache;
 import com.musicdiscs.inventory.ContainerRecordLathe;
 import com.musicdiscs.tile.TileEntityRecordLathe;
 import com.musicdiscs.util.AudioFileInfo;
@@ -47,10 +48,6 @@ public class GuiRecordLathe extends GuiContainer {
     private static final int PREVIEW_LEFT = 153;
     private static final int PREVIEW_TOP = 82;
     private static final int PREVIEW_SIZE = 36;
-    private static final int PREVIEW_CENTER_X = 171;
-    private static final int PREVIEW_CENTER_Y = 100;
-    private static final int PREVIEW_OUTER = 15;
-    private static final int RING_SEGMENTS = 48;
 
     private static final int PROGRESS_LEFT = 10;
     private static final int PROGRESS_TOP = 129;
@@ -213,46 +210,15 @@ public class GuiRecordLathe extends GuiContainer {
     }
 
     private void drawRingPreview() {
-        int centerX = guiLeft + PREVIEW_CENTER_X;
-        int centerY = guiTop + PREVIEW_CENTER_Y;
-
-        GlStateManager.disableTexture2D();
-        GlStateManager.disableLighting();
-        GlStateManager.disableDepth();
+        ResourceLocation preview = DiscTextureCache.get(palette, labelColor);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.enableTexture2D();
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        GlStateManager.shadeModel(GL11.GL_SMOOTH);
-        GlStateManager.disableCull();
-
-        Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder buffer = tessellator.getBuffer();
-
-        // Vinyl body.
-        drawCircle(tessellator, buffer, centerX, centerY, PREVIEW_OUTER, 0x171717, 0x2C2C2C);
-        // Dark rim around the label.
-        drawCircle(tessellator, buffer, centerX, centerY, 8.8D, 0x151515, 0x151515);
-        // Multi-colour label from the album palette.
-        buffer.begin(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_COLOR);
-        for (int i = 0; i < 8; i++) {
-            double a0 = Math.PI * 2.0D * i / 8.0D;
-            double a1 = Math.PI * 2.0D * (i + 1) / 8.0D;
-            int color = palette != null && palette.length >= 16
-                    ? CoverPalette.colorAt(palette, (i + 0.5D) / 8.0D)
-                    : labelColor;
-            addColorVertex(buffer, centerX, centerY, color);
-            addColorVertex(buffer, centerX + Math.cos(a0) * 8.0D, centerY - Math.sin(a0) * 8.0D, color);
-            addColorVertex(buffer, centerX + Math.cos(a1) * 8.0D, centerY - Math.sin(a1) * 8.0D, color);
-        }
-        tessellator.draw();
-        // Centre hole.
-        drawCircle(tessellator, buffer, centerX, centerY, 2.6D, 0x050505, 0x050505);
-
-        GlStateManager.shadeModel(GL11.GL_FLAT);
-        GlStateManager.enableCull();
+        mc.getTextureManager().bindTexture(preview);
+        drawScaledCustomSizeModalRect(guiLeft + PREVIEW_LEFT, guiTop + PREVIEW_TOP,
+                0.0F, 0.0F, 16, 16, PREVIEW_SIZE, PREVIEW_SIZE, 16.0F, 16.0F);
         GlStateManager.disableBlend();
-        GlStateManager.enableDepth();
-        GlStateManager.enableLighting();
-        GlStateManager.enableTexture2D();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
@@ -267,23 +233,6 @@ public class GuiRecordLathe extends GuiContainer {
         } else {
             drawRect(x + 18, y + 2, x + 38, y + 4, 0xFF4A3A28);
         }
-    }
-
-    private void drawCircle(Tessellator tessellator, BufferBuilder buffer, double centerX, double centerY,
-                            double radius, int centreColor, int edgeColor) {
-        buffer.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION_COLOR);
-        addColorVertex(buffer, centerX, centerY, centreColor);
-        for (int i = 0; i <= RING_SEGMENTS; i++) {
-            double angle = Math.PI * 2.0D * i / RING_SEGMENTS;
-            addColorVertex(buffer, centerX + Math.cos(angle) * radius, centerY - Math.sin(angle) * radius, edgeColor);
-        }
-        tessellator.draw();
-    }
-
-    private void addColorVertex(BufferBuilder buffer, double x, double y, int color) {
-        buffer.pos(x, y, 0.0D)
-                .color((color >>> 16) & 0xFF, (color >>> 8) & 0xFF, color & 0xFF, 255)
-                .endVertex();
     }
 
     private boolean isHoveringPreview(int mouseX, int mouseY) {
