@@ -23,6 +23,6 @@ public class RenderCustomDisc extends TileEntityItemStackRenderer {
         DiscInfo info = DiscInfo.read(stack);
         ResourceLocation texture = DiscTextureCache.get(info);
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
-        DiscQuadRenderer.render(DiscQuadRenderer.currentBrightness());
+        DiscQuadRenderer.render();
     }
 }

@@ -8,45 +8,19 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.GL11;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-
 /**
  * Draws the disc as two flat quads in a 0..1 model box. The second quad is
  * mirrored horizontally so the label reads upright from the back as well.
- * The quads are unlit and tinted by the supplied brightness, which lets the
- * record player light the disc from the block above instead of relying on
- * item lighting.
+ * The quads are unlit so the item never turns black under item lighting.
  */
 @SideOnly(Side.CLIENT)
 public final class DiscQuadRenderer {
 
-    private static final Deque<Float> BRIGHTNESS = new ArrayDeque<Float>();
-
-    static {
-        BRIGHTNESS.push(1.0F);
-    }
-
     private DiscQuadRenderer() {
     }
 
-    public static void pushBrightness(float brightness) {
-        BRIGHTNESS.push(Math.max(0.0F, Math.min(1.0F, brightness)));
-    }
-
-    public static void popBrightness() {
-        if (BRIGHTNESS.size() > 1) {
-            BRIGHTNESS.pop();
-        }
-    }
-
-    public static float currentBrightness() {
-        Float value = BRIGHTNESS.peek();
-        return value == null ? 1.0F : value;
-    }
-
-    public static void render(float brightness) {
-        int tint = (int) (Math.max(0.0F, Math.min(1.0F, brightness)) * 255.0F);
+    public static void render() {
+        int tint = 255;
 
         boolean lighting = GL11.glIsEnabled(GL11.GL_LIGHTING);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);

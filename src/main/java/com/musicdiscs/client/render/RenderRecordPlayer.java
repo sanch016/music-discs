@@ -1,16 +1,16 @@
 package com.musicdiscs.client.render;
 
 import com.musicdiscs.tile.TileEntityRecordPlayer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+/**
+ * The disc itself is intentionally not drawn on the platter in 1.12.2; only
+ * the playing notes are shown. The item keeps its full renderer.
+ */
 @SideOnly(Side.CLIENT)
 public class RenderRecordPlayer extends TileEntitySpecialRenderer<TileEntityRecordPlayer> {
 
@@ -21,24 +21,6 @@ public class RenderRecordPlayer extends TileEntitySpecialRenderer<TileEntityReco
             return;
         }
         spawnNotes(te);
-        ItemStack stack = te.getDisc();
-        if (stack.isEmpty()) {
-            return;
-        }
-
-        World world = te.getWorld();
-        // The platter is the top face of the block, so light the disc with the
-        // block above it. Item lighting would turn the downward face black.
-        float brightness = world == null ? 1.0F : world.getLightBrightness(te.getPos().up());
-
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(x + 0.5D, y + 1.005D, z + 0.5D);
-        GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
-        GlStateManager.scale(0.8F, 0.8F, 0.8F);
-        DiscQuadRenderer.pushBrightness(brightness);
-        Minecraft.getMinecraft().getRenderItem().renderItem(stack, ItemCameraTransforms.TransformType.FIXED);
-        DiscQuadRenderer.popBrightness();
-        GlStateManager.popMatrix();
     }
 
     private void spawnNotes(TileEntityRecordPlayer te) {
