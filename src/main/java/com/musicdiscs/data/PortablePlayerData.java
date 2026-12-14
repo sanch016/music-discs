@@ -30,6 +30,7 @@ public final class PortablePlayerData {
     private static final String TRACK_FORMAT = "TrackFormat";
     private static final String TRACK_DURATION = "TrackDuration";
     private static final String TRACK_TITLE = "TrackTitle";
+    private static final String VOLUME = "Volume";
 
     private static final String[] LEGACY_KEYS = {
             "DiscId", "DiscFormat", "DiscTitle", "DiscArtist", "DiscDuration",
@@ -49,6 +50,7 @@ public final class PortablePlayerData {
         public String trackFormat = "";
         public long trackDurationMs;
         public String trackTitle = "";
+        public int volume = 100;
 
         public State copy() {
             State copy = new State();
@@ -61,6 +63,7 @@ public final class PortablePlayerData {
             copy.trackFormat = trackFormat;
             copy.trackDurationMs = trackDurationMs;
             copy.trackTitle = trackTitle;
+            copy.volume = volume;
             return copy;
         }
     }
@@ -77,6 +80,7 @@ public final class PortablePlayerData {
         state.trackFormat = tag.getString(TRACK_FORMAT);
         state.trackDurationMs = tag.getLong(TRACK_DURATION);
         state.trackTitle = tag.getString(TRACK_TITLE);
+        state.volume = tag.contains(VOLUME) ? tag.getInt(VOLUME) : 100;
         if (!tag.contains(ITEMS) && tag.contains("DiscId")) {
             // Old single-disc format: expose it until migration runs.
             state.currentSlot = 0;
@@ -99,6 +103,7 @@ public final class PortablePlayerData {
         tag.putString(TRACK_FORMAT, state.trackFormat);
         tag.putLong(TRACK_DURATION, state.trackDurationMs);
         tag.putString(TRACK_TITLE, state.trackTitle);
+        tag.putInt(VOLUME, state.volume);
         setCustomTag(stack, tag);
     }
 
@@ -179,6 +184,16 @@ public final class PortablePlayerData {
     public static int nextQueueSlot(ItemStack stack, int current) {
         for (int step = 1; step <= QUEUE_SLOTS; step++) {
             int slot = Math.floorMod(current + step, QUEUE_SLOTS);
+            if (!isSlotEmpty(stack, QUEUE_START + slot)) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    public static int previousQueueSlot(ItemStack stack, int current) {
+        for (int step = 1; step <= QUEUE_SLOTS; step++) {
+            int slot = Math.floorMod(current - step, QUEUE_SLOTS);
             if (!isSlotEmpty(stack, QUEUE_START + slot)) {
                 return slot;
             }

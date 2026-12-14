@@ -17,7 +17,10 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
 
     private static final int PLAY_BUTTON = 0;
     private static final int AUDIBLE_BUTTON = 1;
+    private static final int PREVIOUS_BUTTON = 2;
+    private static final int NEXT_BUTTON = 3;
     private static final int SCROLL_BUTTON_BASE = 100;
+    private static final int VOLUME_BUTTON_BASE = 200;
     private static final int VISIBLE_STORAGE = 18;
     private static final int QUEUE_MENU_START = VISIBLE_STORAGE;
     private static final int QUEUE_MENU_END = QUEUE_MENU_START + PortablePlayerData.QUEUE_SLOTS;
@@ -33,6 +36,7 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
     private int currentSlot;
     private int queued;
     private int scrollRow;
+    private int volume = 100;
 
     private final ContainerData data = new ContainerData() {
         @Override
@@ -43,6 +47,7 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
                 case 2 -> currentSlot + 1;
                 case 3 -> queued;
                 case 4 -> scrollRow;
+                case 5 -> volume;
                 default -> 0;
             };
         }
@@ -55,6 +60,7 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
                 case 2 -> currentSlot = value - 1;
                 case 3 -> queued = value;
                 case 4 -> scrollRow = value;
+                case 5 -> volume = value;
                 default -> {
                 }
             }
@@ -62,7 +68,7 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
 
         @Override
         public int getCount() {
-            return 5;
+            return 6;
         }
     };
 
@@ -112,11 +118,11 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 142 + row * 18));
+                this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 164 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 200));
+            this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 222));
         }
     }
 
@@ -136,6 +142,7 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
         this.currentSlot = state.currentSlot;
         this.queued = PortablePlayerData.countFilled(serverContainer.portable(),
                 PortablePlayerData.QUEUE_START, PortablePlayerData.TOTAL_SLOTS);
+        this.volume = state.volume;
     }
 
     @Override
@@ -147,7 +154,11 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
             ItemPortableRecordPlayer.togglePlayback(player, serverContainer.portable());
         } else if (id == AUDIBLE_BUTTON) {
             ItemPortableRecordPlayer.toggleAudible(player, serverContainer.portable());
-        } else if (id >= SCROLL_BUTTON_BASE) {
+        } else if (id == PREVIOUS_BUTTON) {
+            ItemPortableRecordPlayer.previous(player, serverContainer.portable());
+        } else if (id == NEXT_BUTTON) {
+            ItemPortableRecordPlayer.next(player, serverContainer.portable());
+        } else if (id >= SCROLL_BUTTON_BASE && id < VOLUME_BUTTON_BASE) {
             int row = Mth.clamp(id - SCROLL_BUTTON_BASE, 0, SCROLL_ROWS);
             if (row != scrollRow) {
                 scrollRow = row;
@@ -155,6 +166,8 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
                 broadcastChanges();
             }
             return true;
+        } else if (id >= VOLUME_BUTTON_BASE) {
+            ItemPortableRecordPlayer.setVolume(player, serverContainer.portable(), id - VOLUME_BUTTON_BASE);
         } else {
             return false;
         }
@@ -254,6 +267,10 @@ public class PortablePlayerMenu extends AbstractContainerMenu {
 
     public int getScrollRow() {
         return scrollRow;
+    }
+
+    public int getVolume() {
+        return volume;
     }
 
     public int getMaxScrollRow() {

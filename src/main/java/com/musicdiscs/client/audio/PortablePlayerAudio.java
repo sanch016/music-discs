@@ -37,7 +37,8 @@ public final class PortablePlayerAudio {
             return;
         }
         String key = state.trackId + "|" + state.trackFormat + "|" + state.startTick;
-        AudioEngine.playPersonal(state.trackId, state.trackFormat, state.trackDurationMs, elapsed, key);
+        AudioEngine.playPersonal(state.trackId, state.trackFormat, state.trackDurationMs, elapsed, key,
+                state.volume / 100.0F);
     }
 
     private static ItemStack findPrivatePlaying(Inventory inventory) {

@@ -49,14 +49,15 @@ public final class PortableAudioBroadcaster {
                     || previous.entityId() != player.getId()
                     || !previous.trackId().equals(state.trackId)
                     || !previous.format().equals(state.trackFormat)
-                    || previous.startTick() != state.startTick;
+                    || previous.startTick() != state.startTick
+                    || previous.volume() != state.volume;
             boolean periodic = server.getTickCount() % 100 == 0;
             if (changed || periodic) {
                 PortablePlayPayload payload = new PortablePlayPayload(player.getId(), state.trackId,
-                        state.trackFormat, state.trackDurationMs, elapsed);
+                        state.trackFormat, state.trackDurationMs, elapsed, state.volume);
                 sendNear(player, payload, ModConfig.playRadius() + 32.0D);
                 ACTIVE.put(player.getUUID(), new Broadcast(player.getId(), state.trackId,
-                        state.trackFormat, state.startTick));
+                        state.trackFormat, state.startTick, state.volume));
             }
         }
     }
@@ -106,6 +107,6 @@ public final class PortableAudioBroadcaster {
         }
     }
 
-    private record Broadcast(int entityId, String trackId, String format, long startTick) {
+    private record Broadcast(int entityId, String trackId, String format, long startTick, int volume) {
     }
 }

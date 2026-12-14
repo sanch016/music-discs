@@ -77,7 +77,8 @@ public final class AudioEngine {
     /**
      * Public playback for a portable record player, positioned at the holder.
      */
-    public static void playPortable(int entityId, String hash, String format, long durationMs, long elapsedMs) {
+    public static void playPortable(int entityId, String hash, String format, long durationMs, long elapsedMs,
+                                    float volume) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || hash == null || hash.isEmpty()) {
             return;
@@ -89,6 +90,7 @@ public final class AudioEngine {
 
         Track existing = PORTABLE_TRACKS.get(entityId);
         if (existing != null) {
+            existing.setVolume(volume);
             if (existing.hash.equals(hash)) {
                 long drift = Math.abs(existing.currentPositionMs() - elapsedMs);
                 if (drift < 2000L) {
@@ -103,12 +105,13 @@ public final class AudioEngine {
             final long requestedAt = System.currentTimeMillis();
             DownloadManager.ensure(hash, fmt, () ->
                     playPortable(entityId, hash, fmt, durationMs,
-                            elapsedMs + (System.currentTimeMillis() - requestedAt)));
+                            elapsedMs + (System.currentTimeMillis() - requestedAt), volume));
             return;
         }
 
         Track track = new Track(null, entityId, hash, DiscCache.file(hash, fmt), fmt,
                 Math.max(0L, elapsedMs), durationMs, false, false);
+        track.setVolume(volume);
         PORTABLE_TRACKS.put(entityId, track);
         track.start();
     }
@@ -124,16 +127,23 @@ public final class AudioEngine {
      * Personal playback for the portable record player. The volume is not
      * attenuated by distance so the holder hears it like a walkman.
      */
-    public static void playPersonal(String hash, String format, long durationMs, long elapsedMs, String key) {
+    public static void playPersonal(String hash, String format, long durationMs, long elapsedMs, String key,
+                                    float volume) {
         if (hash == null || hash.isEmpty() || key == null) {
             return;
         }
-        if (key.equals(personalFinishedKey) || key.equals(personalKey)) {
+        if (key.equals(personalFinishedKey)) {
+            return;
+        }
+        if (key.equals(personalKey)) {
+            if (personal != null) {
+                personal.setVolume(volume);
+            }
             return;
         }
         stopPersonal();
         personalKey = key;
-        ensurePersonal(hash, format, durationMs, Math.max(0L, elapsedMs), key);
+        ensurePersonal(hash, format, durationMs, Math.max(0L, elapsedMs), key, volume);
     }
 
     public static void stopPersonal() {
@@ -146,7 +156,8 @@ public final class AudioEngine {
         personalPending = false;
     }
 
-    private static void ensurePersonal(String hash, String format, long durationMs, long elapsedMs, String key) {
+    private static void ensurePersonal(String hash, String format, long durationMs, long elapsedMs, String key,
+                                       float volume) {
         if (!key.equals(personalKey)) {
             return;
         }
@@ -163,13 +174,14 @@ public final class AudioEngine {
                     return;
                 }
                 ensurePersonal(hash, fmt, durationMs,
-                        elapsedMs + (System.currentTimeMillis() - requestedAt), key);
+                        elapsedMs + (System.currentTimeMillis() - requestedAt), key, volume);
             });
             return;
         }
         personalPending = false;
         personal = new Track(null, -1, hash, DiscCache.file(hash, fmt), fmt,
                 Math.max(0L, elapsedMs), durationMs, false, true);
+        personal.setVolume(volume);
         personal.start();
     }
 
@@ -264,6 +276,7 @@ public final class AudioEngine {
         private volatile boolean running = true;
         private volatile boolean finished;
         private volatile SourceDataLine line;
+        private volatile float volume = 1.0F;
         private Thread thread;
 
         // Smoothed gains, carried from buffer to buffer.
@@ -285,6 +298,10 @@ public final class AudioEngine {
 
         long currentPositionMs() {
             return startMs + (System.currentTimeMillis() - wallStart);
+        }
+
+        void setVolume(float volume) {
+            this.volume = Math.max(0.0F, Math.min(1.0F, volume));
         }
 
         void start() {
@@ -420,7 +437,7 @@ public final class AudioEngine {
             float master = minecraft.options.getSoundSourceVolume(SoundSource.MASTER);
             float category = minecraft.options.getSoundSourceVolume(SoundSource.RECORDS);
             double falloff = Math.max(0.0D, 1.0D - distance / range);
-            float volume = (float) (master * category * falloff);
+            float volume = (float) (master * category * falloff * this.volume);
 
             double horizontal = Math.sqrt(dx * dx + dz * dz);
             float pan = 0.0F;
@@ -470,7 +487,7 @@ public final class AudioEngine {
             Minecraft minecraft = Minecraft.getInstance();
             float master = minecraft.options.getSoundSourceVolume(SoundSource.MASTER);
             float category = minecraft.options.getSoundSourceVolume(SoundSource.RECORDS);
-            float volume = master * category;
+            float volume = master * category * this.volume;
             return new Spatial(volume, volume);
         }
 

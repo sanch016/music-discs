@@ -7,8 +7,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public record PortablePlayPayload(int entityId, String id, String format, long durationMs, long elapsedMs)
-        implements CustomPacketPayload {
+public record PortablePlayPayload(int entityId, String id, String format, long durationMs, long elapsedMs,
+                                  int volume) implements CustomPacketPayload {
 
     public static final Type<PortablePlayPayload> TYPE = new Type<>(MusicDiscs.id("portable_play"));
 
@@ -20,9 +20,10 @@ public record PortablePlayPayload(int entityId, String id, String format, long d
                         buf.writeUtf(payload.format);
                         buf.writeLong(payload.durationMs);
                         buf.writeLong(payload.elapsedMs);
+                        buf.writeVarInt(payload.volume);
                     },
                     buf -> new PortablePlayPayload(buf.readVarInt(), buf.readUtf(), buf.readUtf(),
-                            buf.readLong(), buf.readLong()));
+                            buf.readLong(), buf.readLong(), buf.readVarInt()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -31,6 +32,6 @@ public record PortablePlayPayload(int entityId, String id, String format, long d
 
     public static void handle(PortablePlayPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> AudioEngine.playPortable(payload.entityId, payload.id,
-                payload.format, payload.durationMs, payload.elapsedMs));
+                payload.format, payload.durationMs, payload.elapsedMs, payload.volume / 100.0F));
     }
 }

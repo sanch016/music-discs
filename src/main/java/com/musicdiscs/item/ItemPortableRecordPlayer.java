@@ -137,6 +137,52 @@ public class ItemPortableRecordPlayer extends Item {
         sync(player);
     }
 
+    public static void previous(Player player, ItemStack stack) {
+        step(player, stack, false);
+    }
+
+    public static void next(Player player, ItemStack stack) {
+        step(player, stack, true);
+    }
+
+    private static void step(Player player, ItemStack stack, boolean forward) {
+        HolderLookup.Provider registries = player.level().registryAccess();
+        PortablePlayerData.migrate(stack, registries);
+        PortablePlayerData.State state = PortablePlayerData.readState(stack);
+        int current = state.currentSlot;
+        int target;
+        if (current < 0 || current >= PortablePlayerData.QUEUE_SLOTS) {
+            target = PortablePlayerData.firstQueueSlot(stack);
+        } else {
+            target = forward
+                    ? PortablePlayerData.nextQueueSlot(stack, current)
+                    : PortablePlayerData.previousQueueSlot(stack, current);
+        }
+        if (target < 0) {
+            return;
+        }
+        DiscInfo info = PortablePlayerData.activeInfo(stack, withSlot(state, target), registries);
+        if (info == null) {
+            return;
+        }
+        state.currentSlot = target;
+        state.trackId = info.id;
+        state.trackFormat = info.format;
+        state.trackDurationMs = info.durationMs;
+        state.trackTitle = info.title;
+        state.startTick = player.level().getGameTime();
+        state.elapsedMs = 0L;
+        PortablePlayerData.writeState(stack, state);
+        sync(player);
+    }
+
+    public static void setVolume(Player player, ItemStack stack, int volume) {
+        PortablePlayerData.State state = PortablePlayerData.readState(stack);
+        state.volume = Math.max(0, Math.min(100, volume));
+        PortablePlayerData.writeState(stack, state);
+        sync(player);
+    }
+
     private static PortablePlayerData.State withSlot(PortablePlayerData.State state, int slot) {
         PortablePlayerData.State copy = state.copy();
         copy.currentSlot = slot;

@@ -4,6 +4,7 @@ import com.musicdiscs.MusicDiscs;
 import com.musicdiscs.data.PortablePlayerData;
 import com.musicdiscs.menu.PortablePlayerMenu;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -28,36 +29,53 @@ public class PortablePlayerScreen extends AbstractContainerScreen<PortablePlayer
 
     private static final int QUEUE_LEFT = 8;
     private static final int QUEUE_TOP = 82;
-    private static final int BUTTON_Y = 106;
+    private static final int TRANSPORT_Y = 106;
+    private static final int SECOND_ROW_Y = 128;
 
+    private Button previousButton;
     private Button playButton;
+    private Button nextButton;
     private Button audibleButton;
+    private VolumeSlider volumeSlider;
     private int displayScrollRow;
     private boolean draggingScrollbar;
 
     public PortablePlayerScreen(PortablePlayerMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         this.imageWidth = 184;
-        this.imageHeight = 222;
+        this.imageHeight = 242;
         this.titleLabelX = 8;
         this.titleLabelY = 6;
         this.inventoryLabelX = 8;
-        this.inventoryLabelY = 132;
+        this.inventoryLabelY = 154;
     }
 
     @Override
     protected void init() {
         super.init();
+        this.previousButton = this.addRenderableWidget(Button.builder(
+                        Component.translatable("musicdiscs.gui.portable.previous"),
+                        button -> clickButton(2))
+                .bounds(this.leftPos + 8, this.topPos + TRANSPORT_Y, 50, 20)
+                .build());
         this.playButton = this.addRenderableWidget(Button.builder(
                         Component.translatable("musicdiscs.gui.portable.play"),
                         button -> clickButton(0))
-                .bounds(this.leftPos + 8, this.topPos + BUTTON_Y, 80, 20)
+                .bounds(this.leftPos + 62, this.topPos + TRANSPORT_Y, 60, 20)
+                .build());
+        this.nextButton = this.addRenderableWidget(Button.builder(
+                        Component.translatable("musicdiscs.gui.portable.next"),
+                        button -> clickButton(3))
+                .bounds(this.leftPos + 126, this.topPos + TRANSPORT_Y, 50, 20)
                 .build());
         this.audibleButton = this.addRenderableWidget(Button.builder(
                         Component.translatable("musicdiscs.gui.portable.private"),
                         button -> clickButton(1))
-                .bounds(this.leftPos + 88, this.topPos + BUTTON_Y, 80, 20)
+                .bounds(this.leftPos + 8, this.topPos + SECOND_ROW_Y, 80, 20)
                 .build());
+        this.volumeSlider = this.addRenderableWidget(new VolumeSlider(
+                this.leftPos + 92, this.topPos + SECOND_ROW_Y, 84, 20,
+                this.menu.getVolume() / 100.0D));
         this.displayScrollRow = this.menu.getScrollRow();
         this.updateButtons();
     }
@@ -80,11 +98,21 @@ public class PortablePlayerScreen extends AbstractContainerScreen<PortablePlayer
             playButton.setMessage(Component.translatable(this.menu.isPlaying()
                     ? "musicdiscs.gui.portable.pause"
                     : "musicdiscs.gui.portable.play"));
+            playButton.active = this.menu.getQueued() > 0;
+        }
+        if (previousButton != null) {
+            previousButton.active = this.menu.getQueued() > 0;
+        }
+        if (nextButton != null) {
+            nextButton.active = this.menu.getQueued() > 0;
         }
         if (audibleButton != null) {
             audibleButton.setMessage(Component.translatable(this.menu.isAudible()
                     ? "musicdiscs.gui.portable.public"
                     : "musicdiscs.gui.portable.private"));
+        }
+        if (volumeSlider != null && !volumeSlider.isFocused()) {
+            volumeSlider.setFromServer(this.menu.getVolume() / 100.0D);
         }
     }
 
@@ -193,10 +221,44 @@ public class PortablePlayerScreen extends AbstractContainerScreen<PortablePlayer
                 8, 20, 0x9A7A4A, false);
         graphics.drawString(this.font, Component.translatable("musicdiscs.gui.portable.queue"),
                 8, 70, 0x9A7A4A, false);
-        graphics.drawString(this.font, this.playerInventoryTitle, 8, 132, 0x9A7A4A, false);
+        graphics.drawString(this.font, this.playerInventoryTitle, 8, 154, 0x9A7A4A, false);
         for (int i = 0; i < PortablePlayerData.QUEUE_SLOTS; i++) {
             graphics.drawString(this.font, String.valueOf(i + 1),
                     QUEUE_LEFT + i * 18 + 1, QUEUE_TOP + 1, 0xEAD9B0, true);
+        }
+    }
+
+    private class VolumeSlider extends AbstractSliderButton {
+
+        private int lastSent = -1;
+
+        VolumeSlider(int x, int y, int width, int height, double value) {
+            super(x, y, width, height, Component.empty(), value);
+            this.updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            this.setMessage(Component.translatable("musicdiscs.gui.portable.volume",
+                    (int) Math.round(this.value * 100.0D)));
+        }
+
+        void setFromServer(double value) {
+            double clamped = Mth.clamp(value, 0.0D, 1.0D);
+            if (this.value != clamped) {
+                this.value = clamped;
+                this.lastSent = (int) Math.round(clamped * 100.0D);
+                this.updateMessage();
+            }
+        }
+
+        @Override
+        protected void applyValue() {
+            int volume = (int) Math.round(this.value * 100.0D);
+            if (volume != lastSent) {
+                lastSent = volume;
+                clickButton(200 + volume);
+            }
         }
     }
 }
