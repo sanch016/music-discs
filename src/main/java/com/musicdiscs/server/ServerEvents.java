@@ -17,6 +17,7 @@ public class ServerEvents {
     public void onServerTick(ServerTickEvent.Post event) {
         UploadManager.tick();
         ServerDownloadManager.tick();
+        PortableAudioBroadcaster.tick(event.getServer());
     }
 
     @SubscribeEvent
@@ -32,6 +33,7 @@ public class ServerEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             UploadManager.abortPlayer(player);
             ServerDownloadManager.cancel(player);
+            PortableAudioBroadcaster.stop(player);
         }
     }
 
@@ -43,6 +45,7 @@ public class ServerEvents {
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
         DiscStorage.serverStopping();
+        PortableAudioBroadcaster.stopAll();
     }
 
     @SubscribeEvent

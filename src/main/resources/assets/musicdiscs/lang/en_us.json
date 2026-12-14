@@ -9,6 +9,13 @@
   "tile.musicdiscs.record_player.name": "Record Player",
   "container.musicdiscs.record_lathe": "Record Lathe",
   "container.musicdiscs.record_player": "Record Player",
+  "container.musicdiscs.portable_record_player": "Portable Record Player",
+  "musicdiscs.gui.portable.storage": "Discs",
+  "musicdiscs.gui.portable.queue": "Queue",
+  "musicdiscs.gui.portable.play": "Play",
+  "musicdiscs.gui.portable.pause": "Pause",
+  "musicdiscs.gui.portable.private": "Only me",
+  "musicdiscs.gui.portable.public": "Everyone",
   "musicdiscs.gui.lathe_title": "Record Lathe",
   "musicdiscs.gui.choose_file_button": "Choose file...",
   "musicdiscs.gui.cut": "Cut disc",
@@ -65,7 +72,11 @@
   "musicdiscs.tooltip.cover_ring": "Album colour ring",
   "musicdiscs.tooltip.cover_colors": "Album colours",
   "musicdiscs.tooltip.portable.empty": "Right-click with a disc in your inventory to insert it",
+  "musicdiscs.tooltip.portable.storage": "Discs: %s",
+  "musicdiscs.tooltip.portable.queue": "Queue: %s",
   "musicdiscs.tooltip.portable.playing": "Playing",
   "musicdiscs.tooltip.portable.stopped": "Stopped",
-  "musicdiscs.tooltip.portable.hint": "Right-click: play/stop \u2022 Shift+Right-click: take disc"
+  "musicdiscs.tooltip.portable.private": "Only me",
+  "musicdiscs.tooltip.portable.public": "Everyone nearby",
+  "musicdiscs.tooltip.portable.hint": "Right-click to open"
 }

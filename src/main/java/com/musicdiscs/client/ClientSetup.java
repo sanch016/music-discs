@@ -3,6 +3,7 @@ package com.musicdiscs.client;
 import com.musicdiscs.MusicDiscs;
 import com.musicdiscs.blockentity.ModBlockEntities;
 import com.musicdiscs.client.gui.RecordLatheScreen;
+import com.musicdiscs.client.gui.PortablePlayerScreen;
 import com.musicdiscs.client.render.DiscItemRenderer;
 import com.musicdiscs.client.render.RecordPlayerRenderer;
 import com.musicdiscs.item.ModItems;
@@ -27,6 +28,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.RECORD_LATHE.get(), RecordLatheScreen::new);
+        event.register(ModMenus.PORTABLE_RECORD_PLAYER.get(), PortablePlayerScreen::new);
     }
 
     @SubscribeEvent

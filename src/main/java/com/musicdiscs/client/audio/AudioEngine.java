@@ -30,6 +30,7 @@ public final class AudioEngine {
     private static final float FAR_EAR_GAIN = 0.3F;
 
     private static final Map<BlockPos, Track> TRACKS = new HashMap<>();
+    private static final Map<Integer, Track> PORTABLE_TRACKS = new HashMap<>();
     private static Track preview;
     private static Track personal;
     private static String personalKey;
@@ -68,9 +69,55 @@ public final class AudioEngine {
             return;
         }
 
-        Track track = new Track(pos, hash, DiscCache.file(hash, fmt), fmt, Math.max(0L, elapsedMs), durationMs, false, false);
+        Track track = new Track(pos, -1, hash, DiscCache.file(hash, fmt), fmt, Math.max(0L, elapsedMs), durationMs, false, false);
         TRACKS.put(pos, track);
         track.start();
+    }
+
+    /**
+     * Public playback for a portable record player, positioned at the holder.
+     */
+    public static void playPortable(int entityId, String hash, String format, long durationMs, long elapsedMs) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || hash == null || hash.isEmpty()) {
+            return;
+        }
+        String fmt = format == null || format.isEmpty() ? "ogg" : format;
+        if (durationMs > 0L && elapsedMs > durationMs + 1000L) {
+            return;
+        }
+
+        Track existing = PORTABLE_TRACKS.get(entityId);
+        if (existing != null) {
+            if (existing.hash.equals(hash)) {
+                long drift = Math.abs(existing.currentPositionMs() - elapsedMs);
+                if (drift < 2000L) {
+                    return;
+                }
+            }
+            existing.stop();
+            PORTABLE_TRACKS.remove(entityId);
+        }
+
+        if (!DiscCache.has(hash, fmt)) {
+            final long requestedAt = System.currentTimeMillis();
+            DownloadManager.ensure(hash, fmt, () ->
+                    playPortable(entityId, hash, fmt, durationMs,
+                            elapsedMs + (System.currentTimeMillis() - requestedAt)));
+            return;
+        }
+
+        Track track = new Track(null, entityId, hash, DiscCache.file(hash, fmt), fmt,
+                Math.max(0L, elapsedMs), durationMs, false, false);
+        PORTABLE_TRACKS.put(entityId, track);
+        track.start();
+    }
+
+    public static void stopPortable(int entityId) {
+        Track track = PORTABLE_TRACKS.remove(entityId);
+        if (track != null) {
+            track.stop();
+        }
     }
 
     /**
@@ -121,7 +168,7 @@ public final class AudioEngine {
             return;
         }
         personalPending = false;
-        personal = new Track(null, hash, DiscCache.file(hash, fmt), fmt,
+        personal = new Track(null, -1, hash, DiscCache.file(hash, fmt), fmt,
                 Math.max(0L, elapsedMs), durationMs, false, true);
         personal.start();
     }
@@ -138,6 +185,10 @@ public final class AudioEngine {
             track.stop();
         }
         TRACKS.clear();
+        for (Track track : PORTABLE_TRACKS.values()) {
+            track.stop();
+        }
+        PORTABLE_TRACKS.clear();
         stopPreview();
         stopPersonal();
     }
@@ -147,7 +198,7 @@ public final class AudioEngine {
         if (file == null || !file.isFile()) {
             return;
         }
-        preview = new Track(null, "preview", file, format, 0L, Long.MAX_VALUE, true, false);
+        preview = new Track(null, -1, "preview", file, format, 0L, Long.MAX_VALUE, true, false);
         preview.start();
     }
 
@@ -168,6 +219,13 @@ public final class AudioEngine {
             Track track = iterator.next().getValue();
             if (track.finished) {
                 iterator.remove();
+            }
+        }
+        Iterator<Map.Entry<Integer, Track>> portableIterator = PORTABLE_TRACKS.entrySet().iterator();
+        while (portableIterator.hasNext()) {
+            Track track = portableIterator.next().getValue();
+            if (track.finished) {
+                portableIterator.remove();
             }
         }
         if (Minecraft.getInstance().level == null) {
@@ -193,6 +251,7 @@ public final class AudioEngine {
     private static class Track implements Runnable {
 
         private final BlockPos pos;
+        private final int entityId;
         private final String hash;
         private final File file;
         private final String format;
@@ -211,9 +270,10 @@ public final class AudioEngine {
         private float leftGain;
         private float rightGain;
 
-        Track(BlockPos pos, String hash, File file, String format, long startMs, long durationMs,
+        Track(BlockPos pos, int entityId, String hash, File file, String format, long startMs, long durationMs,
               boolean preview, boolean personal) {
             this.pos = pos;
+            this.entityId = entityId;
             this.hash = hash;
             this.file = file;
             this.format = format;
@@ -330,9 +390,28 @@ public final class AudioEngine {
                 return null;
             }
             double range = Math.max(8, ClientConfig.playRadius);
-            double dx = pos.getX() + 0.5D - minecraft.player.getX();
-            double dy = pos.getY() + 0.5D - (minecraft.player.getY() + minecraft.player.getEyeHeight());
-            double dz = pos.getZ() + 0.5D - minecraft.player.getZ();
+            double sourceX;
+            double sourceY;
+            double sourceZ;
+            if (entityId >= 0) {
+                net.minecraft.world.entity.Entity source = minecraft.level.getEntity(entityId);
+                if (source == null) {
+                    return null;
+                }
+                sourceX = source.getX();
+                sourceY = source.getY() + source.getBbHeight() * 0.5D;
+                sourceZ = source.getZ();
+            } else {
+                if (pos == null) {
+                    return null;
+                }
+                sourceX = pos.getX() + 0.5D;
+                sourceY = pos.getY() + 0.5D;
+                sourceZ = pos.getZ() + 0.5D;
+            }
+            double dx = sourceX - minecraft.player.getX();
+            double dy = sourceY - (minecraft.player.getY() + minecraft.player.getEyeHeight());
+            double dz = sourceZ - minecraft.player.getZ();
             double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (distance > range + 16.0D) {
                 return null;

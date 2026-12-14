@@ -1,7 +1,6 @@
 package com.musicdiscs.client.audio;
 
-import com.musicdiscs.data.DiscInfo;
-import com.musicdiscs.item.ItemPortableRecordPlayer;
+import com.musicdiscs.data.PortablePlayerData;
 import com.musicdiscs.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Inventory;
@@ -9,9 +8,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Starts and stops personal playback for the portable record player found in
- * the local player's inventory. The server only stores the disc and the
- * playing flag; the audio itself is client-side so it behaves like a walkman.
+ * Starts and stops private playback for a portable record player in the
+ * local player's inventory. Public mode is driven by the server instead.
  */
 public final class PortablePlayerAudio {
 
@@ -26,33 +24,30 @@ public final class PortablePlayerAudio {
             return;
         }
 
-        ItemStack playing = findPlaying(player.getInventory());
+        ItemStack playing = findPrivatePlaying(player.getInventory());
         if (playing == null) {
             AudioEngine.stopPersonal();
             return;
         }
 
-        DiscInfo info = DiscInfo.read(playing);
-        if (info == null) {
+        PortablePlayerData.State state = PortablePlayerData.readState(playing);
+        long elapsed = Math.max(0L, (minecraft.level.getGameTime() - state.startTick) * 50L);
+        if (state.trackDurationMs > 0L && elapsed > state.trackDurationMs + 1500L) {
             AudioEngine.stopPersonal();
             return;
         }
-        long start = ItemPortableRecordPlayer.startTick(playing);
-        long elapsed = Math.max(0L, (minecraft.level.getGameTime() - start) * 50L);
-        if (info.durationMs > 0L && elapsed > info.durationMs + 1500L) {
-            AudioEngine.stopPersonal();
-            return;
-        }
-        String key = info.id + "|" + info.format + "|" + start;
-        AudioEngine.playPersonal(info.id, info.format, info.durationMs, elapsed, key);
+        String key = state.trackId + "|" + state.trackFormat + "|" + state.startTick;
+        AudioEngine.playPersonal(state.trackId, state.trackFormat, state.trackDurationMs, elapsed, key);
     }
 
-    private static ItemStack findPlaying(Inventory inventory) {
+    private static ItemStack findPrivatePlaying(Inventory inventory) {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            if (stack.is(ModItems.PORTABLE_RECORD_PLAYER.get())
-                    && ItemPortableRecordPlayer.isPlaying(stack)
-                    && DiscInfo.read(stack) != null) {
+            if (!stack.is(ModItems.PORTABLE_RECORD_PLAYER.get())) {
+                continue;
+            }
+            PortablePlayerData.State state = PortablePlayerData.readState(stack);
+            if (state.playing && !state.audible && !state.trackId.isEmpty()) {
                 return stack;
             }
         }

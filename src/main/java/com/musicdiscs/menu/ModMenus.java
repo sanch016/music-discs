@@ -17,6 +17,10 @@ public final class ModMenus {
             MENUS.register("record_lathe", () -> IMenuTypeExtension.create(
                     (id, inventory, buffer) -> new RecordLatheMenu(id, inventory, buffer.readBlockPos())));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<PortablePlayerMenu>> PORTABLE_RECORD_PLAYER =
+            MENUS.register("portable_record_player", () -> IMenuTypeExtension.create(
+                    (id, inventory, buffer) -> new PortablePlayerMenu(id, inventory, buffer.readBoolean())));
+
     private ModMenus() {
     }
 

@@ -9,6 +9,13 @@
   "tile.musicdiscs.record_player.name": "Проигрыватель",
   "container.musicdiscs.record_lathe": "Резак пластинок",
   "container.musicdiscs.record_player": "Проигрыватель",
+  "container.musicdiscs.portable_record_player": "Портативный проигрыватель",
+  "musicdiscs.gui.portable.storage": "Пластинки",
+  "musicdiscs.gui.portable.queue": "Очередь",
+  "musicdiscs.gui.portable.play": "Играть",
+  "musicdiscs.gui.portable.pause": "Пауза",
+  "musicdiscs.gui.portable.private": "Только я",
+  "musicdiscs.gui.portable.public": "Всем рядом",
   "musicdiscs.gui.lathe_title": "Резак пластинок",
   "musicdiscs.gui.choose_file_button": "Выбрать файл...",
   "musicdiscs.gui.cut": "Вырезать",
@@ -65,7 +72,11 @@
   "musicdiscs.tooltip.cover_ring": "Кольцо цветов обложки",
   "musicdiscs.tooltip.cover_colors": "Цвета обложки",
   "musicdiscs.tooltip.portable.empty": "ПКМ с пластинкой в инвентаре, чтобы вставить её",
+  "musicdiscs.tooltip.portable.storage": "Пластинок: %s",
+  "musicdiscs.tooltip.portable.queue": "В очереди: %s",
   "musicdiscs.tooltip.portable.playing": "Играет",
   "musicdiscs.tooltip.portable.stopped": "Остановлен",
-  "musicdiscs.tooltip.portable.hint": "ПКМ: играть/стоп \u2022 Shift+ПКМ: вынуть пластинку"
+  "musicdiscs.tooltip.portable.private": "Только я",
+  "musicdiscs.tooltip.portable.public": "Всем рядом",
+  "musicdiscs.tooltip.portable.hint": "ПКМ, чтобы открыть"
 }

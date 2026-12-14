@@ -23,6 +23,8 @@ public final class ModNetwork {
         registrar.playToClient(DiscChunkPayload.TYPE, DiscChunkPayload.STREAM_CODEC, DiscChunkPayload::handle);
         registrar.playToClient(PlayPayload.TYPE, PlayPayload.STREAM_CODEC, PlayPayload::handle);
         registrar.playToClient(StopPayload.TYPE, StopPayload.STREAM_CODEC, StopPayload::handle);
+        registrar.playToClient(PortablePlayPayload.TYPE, PortablePlayPayload.STREAM_CODEC, PortablePlayPayload::handle);
+        registrar.playToClient(PortableStopPayload.TYPE, PortableStopPayload.STREAM_CODEC, PortableStopPayload::handle);
         registrar.playToClient(ConfigPayload.TYPE, ConfigPayload.STREAM_CODEC, ConfigPayload::handle);
     }
 }
