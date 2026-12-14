@@ -41,6 +41,28 @@ public class ItemCustomDisc extends Item {
         return stack;
     }
 
+    /**
+     * Rebuilds a disc from the information stored inside a portable player.
+     */
+    public static ItemStack createFromInfo(DiscInfo source) {
+        DiscInfo info = new DiscInfo();
+        info.id = source.id;
+        info.format = source.format;
+        info.title = source.title;
+        info.artist = source.artist;
+        info.durationMs = source.durationMs;
+        info.size = source.size;
+        info.color = source.color;
+        info.palette = source.palette == null ? new int[0] : source.palette.clone();
+
+        ItemStack stack = new ItemStack(ModItems.CUSTOM_DISC.get());
+        info.write(stack);
+        if (!info.title.isEmpty()) {
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal(info.title).withStyle(ChatFormatting.AQUA));
+        }
+        return stack;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         DiscInfo info = DiscInfo.read(stack);

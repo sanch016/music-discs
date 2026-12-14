@@ -31,6 +31,10 @@ public final class AudioEngine {
 
     private static final Map<BlockPos, Track> TRACKS = new HashMap<>();
     private static Track preview;
+    private static Track personal;
+    private static String personalKey;
+    private static String personalFinishedKey;
+    private static boolean personalPending;
 
     private AudioEngine() {
     }
@@ -64,9 +68,62 @@ public final class AudioEngine {
             return;
         }
 
-        Track track = new Track(pos, hash, DiscCache.file(hash, fmt), fmt, Math.max(0L, elapsedMs), durationMs, false);
+        Track track = new Track(pos, hash, DiscCache.file(hash, fmt), fmt, Math.max(0L, elapsedMs), durationMs, false, false);
         TRACKS.put(pos, track);
         track.start();
+    }
+
+    /**
+     * Personal playback for the portable record player. The volume is not
+     * attenuated by distance so the holder hears it like a walkman.
+     */
+    public static void playPersonal(String hash, String format, long durationMs, long elapsedMs, String key) {
+        if (hash == null || hash.isEmpty() || key == null) {
+            return;
+        }
+        if (key.equals(personalFinishedKey) || key.equals(personalKey)) {
+            return;
+        }
+        stopPersonal();
+        personalKey = key;
+        ensurePersonal(hash, format, durationMs, Math.max(0L, elapsedMs), key);
+    }
+
+    public static void stopPersonal() {
+        if (personal != null) {
+            personal.stop();
+            personal = null;
+        }
+        personalKey = null;
+        personalFinishedKey = null;
+        personalPending = false;
+    }
+
+    private static void ensurePersonal(String hash, String format, long durationMs, long elapsedMs, String key) {
+        if (!key.equals(personalKey)) {
+            return;
+        }
+        String fmt = format == null || format.isEmpty() ? "ogg" : format;
+        if (durationMs > 0L && elapsedMs > durationMs + 1000L) {
+            personalKey = null;
+            return;
+        }
+        if (!DiscCache.has(hash, fmt)) {
+            personalPending = true;
+            final long requestedAt = System.currentTimeMillis();
+            DownloadManager.ensure(hash, fmt, () -> {
+                if (!key.equals(personalKey)) {
+                    return;
+                }
+                ensurePersonal(hash, fmt, durationMs,
+                        elapsedMs + (System.currentTimeMillis() - requestedAt), key);
+            });
+            return;
+        }
+        personalPending = false;
+        personal = new Track(null, hash, DiscCache.file(hash, fmt), fmt,
+                Math.max(0L, elapsedMs), durationMs, false, true);
+        personal.start();
     }
 
     public static void stop(BlockPos pos) {
@@ -82,6 +139,7 @@ public final class AudioEngine {
         }
         TRACKS.clear();
         stopPreview();
+        stopPersonal();
     }
 
     public static void playPreview(File file, String format) {
@@ -89,7 +147,7 @@ public final class AudioEngine {
         if (file == null || !file.isFile()) {
             return;
         }
-        preview = new Track(null, "preview", file, format, 0L, Long.MAX_VALUE, true);
+        preview = new Track(null, "preview", file, format, 0L, Long.MAX_VALUE, true, false);
         preview.start();
     }
 
@@ -115,6 +173,11 @@ public final class AudioEngine {
         if (Minecraft.getInstance().level == null) {
             stopAll();
         }
+        if (personal != null && personal.finished) {
+            personalFinishedKey = personalKey;
+            personal = null;
+            personalKey = null;
+        }
     }
 
     private static final class Spatial {
@@ -136,6 +199,7 @@ public final class AudioEngine {
         private final long startMs;
         private final long durationMs;
         private final boolean preview;
+        private final boolean personal;
         private final long wallStart = System.currentTimeMillis();
 
         private volatile boolean running = true;
@@ -147,7 +211,8 @@ public final class AudioEngine {
         private float leftGain;
         private float rightGain;
 
-        Track(BlockPos pos, String hash, File file, String format, long startMs, long durationMs, boolean preview) {
+        Track(BlockPos pos, String hash, File file, String format, long startMs, long durationMs,
+              boolean preview, boolean personal) {
             this.pos = pos;
             this.hash = hash;
             this.file = file;
@@ -155,6 +220,7 @@ public final class AudioEngine {
             this.startMs = startMs;
             this.durationMs = durationMs;
             this.preview = preview;
+            this.personal = personal;
         }
 
         long currentPositionMs() {
@@ -215,7 +281,7 @@ public final class AudioEngine {
                 byte[] rendered = new byte[input.length * 2];
 
                 while (running) {
-                    Spatial target = preview ? previewTarget() : spatialTarget();
+                    Spatial target = personal ? personalTarget() : (preview ? previewTarget() : spatialTarget());
                     if (target == null) {
                         break;
                     }
@@ -223,7 +289,7 @@ public final class AudioEngine {
                     if (read < 0) {
                         break;
                     }
-                    int renderedLength = render(input, read, channels, target, rendered, !preview);
+                    int renderedLength = render(input, read, channels, target, rendered, !preview && !personal);
                     if (renderedLength > 0) {
                         output.write(rendered, 0, renderedLength);
                     }
@@ -318,6 +384,14 @@ public final class AudioEngine {
             float master = minecraft.options.getSoundSourceVolume(SoundSource.MASTER);
             float category = minecraft.options.getSoundSourceVolume(SoundSource.RECORDS);
             float volume = master * category * 0.7F;
+            return new Spatial(volume, volume);
+        }
+
+        private Spatial personalTarget() {
+            Minecraft minecraft = Minecraft.getInstance();
+            float master = minecraft.options.getSoundSourceVolume(SoundSource.MASTER);
+            float category = minecraft.options.getSoundSourceVolume(SoundSource.RECORDS);
+            float volume = master * category;
             return new Spatial(volume, volume);
         }
 

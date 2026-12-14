@@ -2,6 +2,7 @@ package com.musicdiscs.client;
 
 import com.musicdiscs.MusicDiscs;
 import com.musicdiscs.client.audio.AudioEngine;
+import com.musicdiscs.client.audio.PortablePlayerAudio;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,6 +21,7 @@ public final class ClientEvents {
         UploadClient.tick();
         DownloadManager.tick();
         AudioEngine.tick();
+        PortablePlayerAudio.tick();
     }
 
     @SubscribeEvent

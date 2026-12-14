@@ -2,6 +2,9 @@
   "itemGroup.musicdiscs": "Музыкальные пластинки",
   "item.musicdiscs.blank_disc.name": "Пустая пластинка",
   "item.musicdiscs.custom_disc.name": "Музыкальная пластинка",
+  "item.musicdiscs.custom_disc": "Музыкальная пластинка",
+  "item.musicdiscs.portable_record_player.name": "Портативный проигрыватель",
+  "item.musicdiscs.portable_record_player": "Портативный проигрыватель",
   "tile.musicdiscs.record_lathe.name": "Резак пластинок",
   "tile.musicdiscs.record_player.name": "Проигрыватель",
   "container.musicdiscs.record_lathe": "Резак пластинок",
@@ -60,5 +63,9 @@
   "musicdiscs.msg.cover_error": "Не удалось прочитать картинку",
   "musicdiscs.msg.cover_tag": "Цвета из тегов файла",
   "musicdiscs.tooltip.cover_ring": "Кольцо цветов обложки",
-  "musicdiscs.tooltip.cover_colors": "Цвета обложки"
+  "musicdiscs.tooltip.cover_colors": "Цвета обложки",
+  "musicdiscs.tooltip.portable.empty": "ПКМ с пластинкой в инвентаре, чтобы вставить её",
+  "musicdiscs.tooltip.portable.playing": "Играет",
+  "musicdiscs.tooltip.portable.stopped": "Остановлен",
+  "musicdiscs.tooltip.portable.hint": "ПКМ: играть/стоп \u2022 Shift+ПКМ: вынуть пластинку"
 }

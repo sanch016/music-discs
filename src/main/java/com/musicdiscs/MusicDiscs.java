@@ -35,6 +35,7 @@ public class MusicDiscs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.BLANK_DISC.get());
                         output.accept(ModItems.CUSTOM_DISC.get());
+                        output.accept(ModItems.PORTABLE_RECORD_PLAYER.get());
                         output.accept(ModBlocks.RECORD_LATHE_ITEM.get());
                         output.accept(ModBlocks.RECORD_PLAYER_ITEM.get());
                     })

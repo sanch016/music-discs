@@ -14,6 +14,9 @@ public final class ModItems {
             () -> new ItemBlankDisc(new Item.Properties()));
     public static final DeferredItem<ItemCustomDisc> CUSTOM_DISC = ITEMS.register("custom_disc",
             () -> new ItemCustomDisc(new Item.Properties()));
+    public static final DeferredItem<ItemPortableRecordPlayer> PORTABLE_RECORD_PLAYER =
+            ITEMS.register("portable_record_player",
+                    () -> new ItemPortableRecordPlayer(new Item.Properties()));
 
     private ModItems() {
     }

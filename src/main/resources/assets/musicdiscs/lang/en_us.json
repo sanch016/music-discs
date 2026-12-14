@@ -2,6 +2,9 @@
   "itemGroup.musicdiscs": "Music Discs",
   "item.musicdiscs.blank_disc.name": "Blank Disc",
   "item.musicdiscs.custom_disc.name": "Custom Disc",
+  "item.musicdiscs.custom_disc": "Custom Disc",
+  "item.musicdiscs.portable_record_player.name": "Portable Record Player",
+  "item.musicdiscs.portable_record_player": "Portable Record Player",
   "tile.musicdiscs.record_lathe.name": "Record Lathe",
   "tile.musicdiscs.record_player.name": "Record Player",
   "container.musicdiscs.record_lathe": "Record Lathe",
@@ -60,5 +63,9 @@
   "musicdiscs.msg.cover_error": "Could not read this image",
   "musicdiscs.msg.cover_tag": "Colours from the file tag",
   "musicdiscs.tooltip.cover_ring": "Album colour ring",
-  "musicdiscs.tooltip.cover_colors": "Album colours"
+  "musicdiscs.tooltip.cover_colors": "Album colours",
+  "musicdiscs.tooltip.portable.empty": "Right-click with a disc in your inventory to insert it",
+  "musicdiscs.tooltip.portable.playing": "Playing",
+  "musicdiscs.tooltip.portable.stopped": "Stopped",
+  "musicdiscs.tooltip.portable.hint": "Right-click: play/stop \u2022 Shift+Right-click: take disc"
 }
