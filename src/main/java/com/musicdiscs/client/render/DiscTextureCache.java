@@ -21,7 +21,7 @@ import java.util.Map;
 public final class DiscTextureCache {
 
     private static final ResourceLocation BASE_TEXTURE =
-            new ResourceLocation("musicdiscs", "textures/items/record_base.png");
+            new ResourceLocation("musicdiscs", "textures/items/record_vanilla.png");
 
     private static int[] basePixels;
     private static boolean loaded;
