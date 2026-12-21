@@ -23,7 +23,7 @@ import java.util.Optional;
 public final class DiscTextureCache {
 
     private static final ResourceLocation BASE_TEXTURE =
-            MusicDiscs.id("textures/item/record_base.png");
+            MusicDiscs.id("textures/item/record_vanilla.png");
 
     private static int[] basePixels;
     private static boolean loaded;

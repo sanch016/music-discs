@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "musicdiscs:item/blank_record"
+    "layer0": "musicdiscs:item/blank_disc"
   }
 }

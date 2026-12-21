@@ -2,7 +2,7 @@
   "parent": "builtin/entity",
   "gui_light": "front",
   "textures": {
-    "particle": "musicdiscs:item/record_base"
+    "particle": "musicdiscs:item/record_vanilla"
   },
   "display": {
     "ground": {
